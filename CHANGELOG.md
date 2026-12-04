@@ -4,6 +4,17 @@ All notable changes to The Spicy Shelf are documented here.
 
 ---
 
+## [3.8.0] — 2026-12-03
+
+> **Run `backend/db/v7_migration.sql` in the Neon SQL Editor** (creates `krillion_scores`), then re-run `node register-commands.js` so Discord learns `/krillion`. Until the table exists the evening post simply leaves the Krillion section out.
+
+### Added
+- **Krillion (krillion.io) joins the daily games.** The morning post links it, and the evening final-results post now carries the Krillion top 5 and "Deepest Dive" under the Dialed.gg board.
+- **`/krillion score`** — paste the whole Krillion share (`Krillion #141 🦐 / 420 / 🦑…`) or just the number. Any member can log a score for someone else with `user:`; only a strictly higher score replaces the day's stored one. Replies privately, like `/dialed score`.
+- **`/krillion leaderboard`** — today's standings on demand, with the score tier name (Plankton → Trench dweller).
+
+---
+
 ## [3.7.0] — 2026-10-27
 
 > **Run `backend/db/v6_migration.sql` in the Neon SQL Editor** (creates the small `cron_runs` table). Until it's run everything still works — the cron jobs just don't have the double-post protection.

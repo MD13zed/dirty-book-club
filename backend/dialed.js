@@ -1,7 +1,8 @@
-// Dialed.gg daily score tracking — morning game reminder (no pings), end-of-day final leaderboard, and on-demand snapshot
+// Dialed.gg daily score tracking — morning game reminder (no pings), end-of-day final leaderboard (Dialed + Krillion), and on-demand snapshot
 const pool = require("./db/pool");
 const { md } = require("./text");
 const { discordAPI } = require("./discord");
+const krillion = require("./krillion");
 
 const CHANNEL_ID = process.env.DIALED_CHANNEL_ID;
 const DIALED_URL = "https://dialed.gg";
@@ -111,6 +112,7 @@ async function postMorningReminder() {
     "@here",
     "📅 **Today's games are up — come play!**",
     `🎨 [Dialed.gg](${DIALED_URL}) — no Discord app for this one, visit the site then log your score with \`/dialed\``,
+    `🦐 [Krillion](${krillion.KRILLION_URL}) — no Discord app for this one either, play on the site then log your score with \`/krillion score\``,
     `🟩 [Wordle](${WORDLE_URL}) — tap to launch`,
     `🔤 [Daily Word Wheel](${WORD_WHEEL_URL}) — tap to launch`,
     "",
@@ -125,8 +127,18 @@ async function postMorningReminder() {
 // ── End-of-day post — the ONE leaderboard post each day, no pings ───────────
 async function postEveningLeaderboard() {
   if (!CHANNEL_ID) { console.warn("DIALED_CHANNEL_ID not set"); return { ok: false }; }
-  const today = await getTodayLeaderboard(getDialedDate());
-  const content = buildContent({ today, final: true });
+  const todayStr = getDialedDate();
+  const today = await getTodayLeaderboard(todayStr);
+  let content = buildContent({ today, final: true });
+
+  // Krillion shares this post. If its table isn't there yet (v7 migration not run) or the
+  // query fails, post the Dialed board on its own rather than losing the whole post.
+  try {
+    const krillionToday = await krillion.getTodayLeaderboard(todayStr);
+    content += "\n\n" + krillion.buildSection({ today: krillionToday, final: true }).join("\n");
+  } catch (e) {
+    console.warn("Krillion section skipped:", e.message);
+  }
 
   const msg = await discordAPI("POST", `/channels/${CHANNEL_ID}/messages`, { content, allowed_mentions: NO_PINGS });
   if (!msg.id) { console.error("Dialed evening post failed:", JSON.stringify(msg)); return { ok: false }; }

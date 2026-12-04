@@ -138,6 +138,37 @@ const commands = [
       },
     ],
   },
+  {
+    name:        "krillion",
+    description: "Krillion (krillion.io) daily score tracking 🦐",
+    options: [
+      {
+        name:        "score",
+        description: "Log a Krillion score 🦐",
+        type:        1,       // SUB_COMMAND
+        options: [
+          {
+            name:        "score",
+            description: "Paste the whole Krillion share, or just the score number (e.g. 420)",
+            type:        3,   // STRING
+            required:    true,
+            max_length:  500,
+          },
+          {
+            name:        "user",
+            description: "Member to log the score for (leave empty for yourself)",
+            type:        6,   // USER
+            required:    false,
+          },
+        ],
+      },
+      {
+        name:        "leaderboard",
+        description: "Pull today's Krillion leaderboard 🏆",
+        type:        1,       // SUB_COMMAND
+      },
+    ],
+  },
 ];
 
 const path = GUILD

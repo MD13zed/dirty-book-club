@@ -104,9 +104,10 @@ Installable as a PWA on iOS (Safari → Add to Home Screen) and Android (Chrome 
 The API deploys from the `backend/` folder (Vercel → Settings → Build and Deployment → Root Directory = `backend`), so its dependencies are listed only in `backend/package.json`. The root `package.json` has no dependencies; the frontend has its own in `frontend/package.json`.
 
 ### Daily Dialed.gg posts
-- **Morning** (`/api/dialed-morning`, cron-job.org): pings `@here` and posts the day's game links (Dialed.gg, Wordle, Daily Word Wheel). No leaderboard.
-- **Evening** (`/api/dialed-evening`, schedule it before midnight Eastern): posts the day's final top 5 and winner. No pings.
+- **Morning** (`/api/dialed-morning`, cron-job.org): pings `@here` and posts the day's game links (Dialed.gg, Krillion, Wordle, Daily Word Wheel). No leaderboard.
+- **Evening** (`/api/dialed-evening`, schedule it before midnight Eastern): posts the day's final top 5 and winner for Dialed.gg, with the Krillion top 5 in the same post. No pings.
 - `/dialed score:` only records the score and replies privately to the submitter; it doesn't post or edit anything public.
+- `/krillion score:` takes the pasted Krillion share (or just the number). Any member can log a score for another with `user:`; only a higher score replaces the day's stored one. `/krillion leaderboard` shows today's standings. Needs `backend/db/v7_migration.sql` and a re-run of `register-commands.js`.
 
 ---
 

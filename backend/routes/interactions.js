@@ -3,6 +3,7 @@ const { verifyKey } = require("discord-interactions");
 const pool = require("../db/pool");
 const { randomUUID: uuidv4 } = require("crypto");
 const dialed = require("../dialed");
+const krillion = require("../krillion");
 const { clubToday, clubMonthStart } = require("../clubtime");
 const { md, likeEscape } = require("../text");
 const { interactionFollowup } = require("../discord");
@@ -355,6 +356,75 @@ async function handleDialed(res, options, discordId, guildId) {
   return res.json(err("Unknown subcommand."));
 }
 
+// `/krillion score` — paste the whole share (or just the number). Anyone can log a score for
+// anyone else (e.g. when a friend shares theirs in chat). Only a strictly higher score replaces
+// today's stored one, so a wrong or lower entry can't clobber someone's best.
+async function handleKrillionScore(res, options, discordId) {
+  const input = options.find(o => o.name === "score")?.value;
+  const targetDiscordId = options.find(o => o.name === "user")?.value || discordId;
+
+  const parsed = krillion.parseShare(input);
+  if (parsed.error) return res.json(err(parsed.error));
+  const { score, dive } = parsed;
+
+  const memberId = await getMemberId(targetDiscordId);
+  if (!memberId) {
+    return res.json(err(
+      targetDiscordId === discordId
+        ? `You need to log in first: ${SITE_URL}`
+        : "That member hasn't joined The Spicy Shelf yet."
+    ));
+  }
+
+  const playDate = getDialedDate();   // same Eastern calendar day as the Dialed board
+  const targetLabel = targetDiscordId === discordId ? "Your" : `<@${targetDiscordId}>'s`;
+
+  const { rows: [existing] } = await pool.query(
+    `SELECT score FROM krillion_scores WHERE member_id=$1 AND play_date=$2::date`,
+    [memberId, playDate]
+  );
+
+  if (existing && score <= existing.score) {
+    return res.json(reply([embed(
+      "🦐 Not a new best",
+      `${targetLabel} best today is still **${existing.score}** — it wasn't recorded since **${score}** doesn't beat it.`,
+      color.indigo,
+    )], true));
+  }
+
+  await pool.query(
+    `INSERT INTO krillion_scores (id, member_id, score, dive_number, play_date)
+     VALUES ($1,$2,$3,$4,$5::date)
+     ON CONFLICT (member_id, play_date) DO UPDATE SET
+       score=EXCLUDED.score, dive_number=EXCLUDED.dive_number, submitted_at=CURRENT_TIMESTAMP`,
+    [uuidv4(), memberId, score, dive, playDate]
+  );
+
+  const improvedNote = existing ? ` — improved from ${existing.score}` : "";
+  const diveNote = dive ? ` (dive #${dive})` : "";
+  return res.json(reply([embed(
+    "🦐 New best dive!",
+    `${targetLabel} score **${score}** · ${krillion.tierName(score)}${diveNote} logged for today${improvedNote}.\n*The final leaderboard posts at the end of the day.*`,
+    color.green,
+  )], true));
+}
+
+// `/krillion leaderboard` — on-demand standings, visible to everyone in the channel
+async function handleKrillionLeaderboard(res) {
+  const today = await krillion.getTodayLeaderboard(getDialedDate());
+  const content = krillion.buildSection({ today }).join("\n");
+  return res.json({ type: 4, data: { content, allowed_mentions: { parse: [] } } });
+}
+
+// `/krillion` router — dispatches to the `score` or `leaderboard` subcommand
+async function handleKrillion(res, options, discordId) {
+  const sub = options[0];
+  if (!sub) return res.json(err("Unknown subcommand."));
+  if (sub.name === "leaderboard") return await handleKrillionLeaderboard(res);
+  if (sub.name === "score")       return await handleKrillionScore(res, sub.options || [], discordId);
+  return res.json(err("Unknown subcommand."));
+}
+
 async function handleReading(res, options, discordId) {
   const titleQuery = options.find(o=>o.name==="title")?.value;
   const status     = options.find(o=>o.name==="status")?.value;
@@ -696,6 +766,8 @@ function handleGettingStarted(res) {
           "`/stats` — club-wide reading statistics — books, reviews, pages read, top rated book, most active reader",
           "`/dialed score:` — submit your daily Dialed.gg score",
           "`/dialed leaderboard` — pull today's Dialed.gg standings on demand",
+          "`/krillion score:` — paste your Krillion share (or just the number); add `user:` to log it for someone else",
+          "`/krillion leaderboard` — pull today's Krillion standings on demand",
         ].join("\n"),
         inline: false,
       },
@@ -737,13 +809,14 @@ async function runCommand(name, options, discordId, guild_id, res) {
     case "members":          return await handleMembers(res, options);
     case "getting-started":  return handleGettingStarted(res);
     case "dialed":           return await handleDialed(res, options, discordId, guild_id);
+    case "krillion":         return await handleKrillion(res, options, discordId);
     default:                 return res.json(err("Unknown command."));
   }
 }
 
-// /dialed score replies privately; the "thinking…" placeholder has to be private too, because
+// /dialed score and /krillion score reply privately; the "thinking…" placeholder has to be private too, because
 // a message can't change from public to private after it's been sent.
-const isPrivateReply = (name, options) => name === "dialed" && options?.[0]?.name === "score";
+const isPrivateReply = (name, options) => (name === "dialed" || name === "krillion") && options?.[0]?.name === "score";
 
 router.post("/", verify, async (req, res) => {
   const { type, data, member, user, guild_id, token, application_id } = req.interaction;
