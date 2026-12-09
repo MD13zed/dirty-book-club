@@ -105,7 +105,7 @@ The API deploys from the `backend/` folder (Vercel → Settings → Build and De
 
 ### Daily Dialed.gg posts
 - **Morning** (`/api/dialed-morning`, cron-job.org): pings `@here` and posts the day's game links (Dialed.gg, Krillion, Wordle, Daily Word Wheel). No leaderboard.
-- **Evening** (`/api/dialed-evening`, schedule it before midnight Eastern): posts the day's final top 5 and winner for Dialed.gg, with the Krillion top 5 in the same post. No pings.
+- **Evening** (`/api/dialed-evening`, schedule it before midnight Eastern): posts everyone's final Dialed.gg scores and the winner, with the Krillion standings in the same post (split into extra messages if the list is too long for one). Only players who logged a score are listed. No pings.
 - `/dialed score:` only records the score and replies privately to the submitter; it doesn't post or edit anything public.
 - `/krillion score:` takes the pasted Krillion share (or just the number). Any member can log a score for another with `user:`; only a higher score replaces the day's stored one. `/krillion leaderboard` shows today's standings. Needs `backend/db/v7_migration.sql` and a re-run of `register-commands.js`.
 

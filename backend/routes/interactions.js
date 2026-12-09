@@ -5,7 +5,7 @@ const { randomUUID: uuidv4 } = require("crypto");
 const dialed = require("../dialed");
 const krillion = require("../krillion");
 const { clubToday, clubMonthStart } = require("../clubtime");
-const { md, likeEscape } = require("../text");
+const { md, likeEscape, clipForDiscord } = require("../text");
 const { interactionFollowup } = require("../discord");
 
 // Discord requires an answer within 3 seconds. Most commands answer well inside that, but the
@@ -412,7 +412,7 @@ async function handleKrillionScore(res, options, discordId) {
 // `/krillion leaderboard` — on-demand standings, visible to everyone in the channel
 async function handleKrillionLeaderboard(res) {
   const today = await krillion.getTodayLeaderboard(getDialedDate());
-  const content = krillion.buildSection({ today }).join("\n");
+  const content = clipForDiscord(krillion.buildSection({ today }).join("\n"));
   return res.json({ type: 4, data: { content, allowed_mentions: { parse: [] } } });
 }
 

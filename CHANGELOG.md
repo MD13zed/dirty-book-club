@@ -4,6 +4,15 @@ All notable changes to The Spicy Shelf are documented here.
 
 ---
 
+## [3.8.1] — 2026-12-08
+
+### Changed
+- **Leaderboards list every player.** The end-of-day post and the Dialed.gg and Krillion on-demand leaderboards no longer stop at 5th place; ranks continue past the medals (4️⃣ … 🔟, then 11., 12., …).
+- **No more `TBD` rows.** Dialed.gg now lists only players who logged a score.
+- **Long boards stay under Discord's 2000-character limit.** If the evening post is too long for one message, the Dialed.gg and Krillion boards go out as separate messages (split further only if needed). The on-demand `/dialed leaderboard` and `/krillion leaderboard` replies, which can only be one message, are cut short with a note instead of failing.
+
+---
+
 ## [3.8.0] — 2026-12-03
 
 > **Run `backend/db/v7_migration.sql` in the Neon SQL Editor** (creates `krillion_scores`), then re-run `node register-commands.js` so Discord learns `/krillion`. Until the table exists the evening post simply leaves the Krillion section out.

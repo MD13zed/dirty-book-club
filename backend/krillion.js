@@ -1,15 +1,13 @@
 // Krillion (krillion.io) daily score tracking — share-text parsing, tier names and the daily leaderboard.
 // The game gives 7 prompts a day; the total ("420") is the score and also the depth (4,200 m).
 const pool = require("./db/pool");
-const { md } = require("./text");
+const { md, rankLabel } = require("./text");
 
 const KRILLION_URL = "https://krillion.io";
 
 // Krillion's real maximum isn't published (the results chart runs 0–700), so this is only a
 // sanity limit to catch typos — not a rule of the game. Raise it if anyone ever beats it.
 const MAX_SCORE = 1000;
-
-const MEDALS = ["🥇", "🥈", "🥉", "4️⃣", "5️⃣"];
 
 // "The Bearing" table from the results screen
 const TIERS = [
@@ -58,7 +56,6 @@ async function getTodayLeaderboard(todayStr) {
     FROM krillion_scores ks JOIN members m ON m.id = ks.member_id
     WHERE ks.play_date = $1::date
     ORDER BY ks.score DESC, ks.submitted_at ASC, m.id
-    LIMIT 5
   `, [todayStr]);
   return rows;
 }
@@ -75,7 +72,7 @@ function buildSection({ today, final = false }) {
   }
   today.forEach((entry, i) => {
     const name = md(entry.display_name || entry.username);
-    lines.push(`${MEDALS[i]} **${name}** — \`${entry.score}\` · ${tierName(entry.score)}`);
+    lines.push(`${rankLabel(i)} **${name}** — \`${entry.score}\` · ${tierName(entry.score)}`);
   });
   lines.push(final
     ? `🎉 **Deepest Dive:** <@${today[0].discord_id}>  —  **${today[0].score}** 🎉`

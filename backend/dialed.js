@@ -1,6 +1,6 @@
 // Dialed.gg daily score tracking — morning game reminder (no pings), end-of-day final leaderboard (Dialed + Krillion), and on-demand snapshot
 const pool = require("./db/pool");
-const { md } = require("./text");
+const { md, rankLabel, splitForDiscord, clipForDiscord, DISCORD_SAFE_LENGTH } = require("./text");
 const { discordAPI } = require("./discord");
 const krillion = require("./krillion");
 
@@ -15,7 +15,6 @@ const WORD_WHEEL_ACTIVITY_ID = "1414977398377545749";
 const WORDLE_URL             = `https://discord.com/activities/${WORDLE_ACTIVITY_ID}`;
 const WORD_WHEEL_URL         = `https://discord.com/activities/${WORD_WHEEL_ACTIVITY_ID}`;
 
-const MEDALS = ["🥇","🥈","🥉","4️⃣","5️⃣"];
 
 // Dialed leaderboard day is based on Eastern Time, not the server/UTC date.
 // Override with DIALED_TIMEZONE if the deployment ever needs another zone.
@@ -48,7 +47,6 @@ async function getTodayLeaderboard(todayStr = getDialedDate()) {
     FROM dialed_scores ds JOIN members m ON m.id = ds.member_id
     WHERE ds.play_date = $1::date
     ORDER BY ds.score DESC, ds.submitted_at ASC, m.id
-    LIMIT 5
   `, [todayStr]);
   return rows;
 }
@@ -82,15 +80,10 @@ function buildContent({ yesterdayWinner, today, final = false }) {
   lines.push("━━━━━━━━━━━━━━━");
   lines.push(final ? "🎨 **TODAY'S FINAL LEADERBOARD**" : "🎨 **TODAY'S LEADERBOARD**");
   lines.push(`*${fmtDate()}*`);
-  for (let i = 0; i < 5; i++) {
-    const entry = today[i];
-    if (entry) {
-      const name = md(entry.display_name || entry.username);
-      lines.push(`${MEDALS[i]} **${name}** — \`${Number(entry.score).toFixed(2)}\` / 50`);
-    } else {
-      lines.push(`${MEDALS[i]} **TBD** — \`0\` / 50`);
-    }
-  }
+  today.forEach((entry, i) => {
+    const name = md(entry.display_name || entry.username);
+    lines.push(`${rankLabel(i)} **${name}** — \`${Number(entry.score).toFixed(2)}\` / 50`);
+  });
   if (final) {
     lines.push(today[0]
       ? `🎉 **Today's Winner:** <@${today[0].discord_id}>  —  **${Number(today[0].score).toFixed(2)}** / 50 🎉\n*gg to everyone who played!*`
@@ -129,19 +122,29 @@ async function postEveningLeaderboard() {
   if (!CHANNEL_ID) { console.warn("DIALED_CHANNEL_ID not set"); return { ok: false }; }
   const todayStr = getDialedDate();
   const today = await getTodayLeaderboard(todayStr);
-  let content = buildContent({ today, final: true });
+  const dialedContent = buildContent({ today, final: true });
 
   // Krillion shares this post. If its table isn't there yet (v7 migration not run) or the
   // query fails, post the Dialed board on its own rather than losing the whole post.
+  let krillionContent = null;
   try {
     const krillionToday = await krillion.getTodayLeaderboard(todayStr);
-    content += "\n\n" + krillion.buildSection({ today: krillionToday, final: true }).join("\n");
+    krillionContent = krillion.buildSection({ today: krillionToday, final: true }).join("\n");
   } catch (e) {
     console.warn("Krillion section skipped:", e.message);
   }
 
-  const msg = await discordAPI("POST", `/channels/${CHANNEL_ID}/messages`, { content, allowed_mentions: NO_PINGS });
-  if (!msg.id) { console.error("Dialed evening post failed:", JSON.stringify(msg)); return { ok: false }; }
+  // One message when it fits. Discord caps messages at 2000 characters, so with a big turnout
+  // the boards go out as separate messages instead (each split further only if it must be).
+  const combined = krillionContent ? dialedContent + "\n\n" + krillionContent : dialedContent;
+  const messages = combined.length <= DISCORD_SAFE_LENGTH
+    ? [combined]
+    : [...splitForDiscord(dialedContent), ...(krillionContent ? splitForDiscord(krillionContent) : [])];
+
+  for (const content of messages) {
+    const msg = await discordAPI("POST", `/channels/${CHANNEL_ID}/messages`, { content, allowed_mentions: NO_PINGS });
+    if (!msg.id) { console.error("Dialed evening post failed:", JSON.stringify(msg)); return { ok: false }; }
+  }
   return { ok: true };
 }
 
@@ -153,7 +156,7 @@ async function getLeaderboardSnapshot() {
     getTodayLeaderboard(todayStr),
     getYesterdayWinner(todayStr),
   ]);
-  return buildContent({ yesterdayWinner, today });
+  return clipForDiscord(buildContent({ yesterdayWinner, today }));
 }
 
 module.exports = { postMorningReminder, postEveningLeaderboard, getLeaderboardSnapshot, getDialedDate };
