@@ -5,7 +5,7 @@ const { randomUUID: uuidv4 } = require("crypto");
 const dialed = require("../dialed");
 const krillion = require("../krillion");
 const { clubToday, clubMonthStart } = require("../clubtime");
-const { md, likeEscape, clipForDiscord } = require("../text");
+const { md, likeEscape, clipForDiscord, clipKeepSpoilers } = require("../text");
 const { interactionFollowup } = require("../discord");
 
 // Discord requires an answer within 3 seconds. Most commands answer well inside that, but the
@@ -636,7 +636,7 @@ async function handleMembers(res, options) {
       fields.push({
         name: "💬 Recent reviews",
         value: recentReviews.map(r =>
-          `**${md(r.title)}** — ${"⭐".repeat(r.rating)}${r.notes ? `\n*"${r.notes.slice(0,80)}${r.notes.length>80?"…":""}"*` : ""}`
+          `**${md(r.title)}** — ${"⭐".repeat(r.rating)}${r.notes ? `\n*"${clipKeepSpoilers(r.notes, 80)}"*` : ""}`
         ).join("\n"),
         inline: false,
       });

@@ -257,8 +257,11 @@ router.patch("/:id", async (req, res) => {
   const id = req.params.id;
 
   try {
-    const { rows: [exists] } = await pool.query("SELECT id FROM books WHERE id=$1", [id]);
+    const { rows: [exists] } = await pool.query("SELECT id, added_by FROM books WHERE id=$1", [id]);
     if (!exists) return res.status(404).json({ error: "Not found" });
+    // Same rule as DELETE (and as the Edit button in the UI): the member who added it, or an admin
+    if (exists.added_by !== req.user.id && !(await isAdmin(req.user.id)))
+      return res.status(403).json({ error: "Forbidden" });
 
     const { rows: curG } = await pool.query("SELECT genre FROM book_genres WHERE book_id=$1", [id]);
     const { rows: curT } = await pool.query("SELECT tag FROM book_tw WHERE book_id=$1", [id]);

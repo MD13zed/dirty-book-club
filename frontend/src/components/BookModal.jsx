@@ -1,18 +1,15 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 
-function useIsMobile() {
-  const [isMobile, setIsMobile] = useState(window.innerWidth < 640);
-  useEffect(() => {
-    const h = () => setIsMobile(window.innerWidth < 640);
-    window.addEventListener("resize", h);
-    return () => window.removeEventListener("resize", h);
-  }, []);
-  return isMobile;
-}
 import { useNavigate } from "react-router-dom";
 import { useTheme, useAuth } from "../App";
 import { DateField, StarRating, Avatar, genreColor, ProgressBar, STATUS_LABELS, STATUS_COLORS, GenrePicker, TwPicker } from "./ui";
 import { api, coverSrc } from "../api";
+import { EyeOff, BookMarked } from "lucide-react";
+import useIsMobile from "../hooks/useIsMobile";
+import useModalA11y from "../hooks/useModalA11y";
+import ReviewText from "./ReviewText";
+import { clickable } from "../lib/a11y";
+import { wrapSelectionAsSpoiler } from "../lib/spoilers";
 
 const INP = (C) => ({ width:"100%", background:C.bg, border:`1px solid ${C.border}`, borderRadius:3, color:C.text, fontFamily:"'EB Garamond',serif", fontSize:15, padding:"7px 11px", outline:"none", boxSizing:"border-box" });
 
@@ -36,26 +33,26 @@ function DnfMembersSection({ dnfRows, C, onClose, navigate, meId }) {
   });
   return (
     <div>
-      <div style={{ fontFamily:"monospace", fontSize:11, color:"#904040", marginBottom:10, letterSpacing:1 }}>💀 DID NOT FINISH</div>
+      <div style={{ fontFamily:"var(--font-ui)", fontSize:11, color:"#904040", marginBottom:10, letterSpacing:1 }}>💀 DID NOT FINISH</div>
       <div style={{ display:"flex", flexDirection:"column", gap:8 }}>
         {dnfRows.map(p => (
           <div key={p.member_id} style={{ background:"#c0404011", border:"1px solid #90404033", borderRadius:6, padding:"10px 14px" }}>
             <div style={{ display:"flex", alignItems:"center", gap:8, justifyContent:"space-between" }}>
               <div style={{ display:"flex", alignItems:"center", gap:8 }}>
                 <Avatar name={p.member_name} src={p.member_avatar} size={24} />
-                <span onClick={() => { onClose(); navigate(`/profile/${p.member_id}`); }}
-                  style={{ fontFamily:"monospace", fontSize:12, color:C.accent, cursor:"pointer", textDecoration:"underline", textDecorationStyle:"dotted" }}>
+                <span {...clickable(() => { onClose(); navigate(`/profile/${p.member_id}`); }, `View ${p.member_name}'s profile`)}
+                  style={{ fontFamily:"var(--font-ui)", fontSize:12, color:C.accent, cursor:"pointer", textDecoration:"underline", textDecorationStyle:"dotted" }}>
                   {p.member_name}{p.member_id === meId ? " (you)" : ""}
                 </span>
               </div>
               {p.dnf_reason && (
                 <button onClick={() => toggle(p.member_id)}
-                  style={{ background:"transparent", border:"1px solid #90404055", borderRadius:20, color:"#c06060", fontFamily:"monospace", fontSize:10, padding:"2px 10px", cursor:"pointer" }}>
+                  style={{ background:"transparent", border:"1px solid #90404055", borderRadius:20, color:"#c06060", fontFamily:"var(--font-ui)", fontSize:10, padding:"2px 10px", cursor:"pointer" }}>
                   {openIds.has(p.member_id) ? "hide reason ▲" : "why? ▼"}
                 </button>
               )}
               {!p.dnf_reason && (
-                <span style={{ fontFamily:"monospace", fontSize:10, color:"#904040", opacity:0.5 }}>no reason left</span>
+                <span style={{ fontFamily:"var(--font-ui)", fontSize:10, color:"#904040", opacity:0.5 }}>no reason left</span>
               )}
             </div>
             {p.dnf_reason && openIds.has(p.member_id) && (
@@ -107,11 +104,10 @@ export default function BookModal({ book: initialBook, allReviews, onClose, onBo
   const genres = book.genres || [];
   const tws    = book.trigger_warnings || [];
 
-  useEffect(() => {
-    const h = e => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", h);
-    return () => window.removeEventListener("keydown", h);
-  }, [onClose]);
+  // Escape to close, Tab stays inside, page behind can't scroll, focus returns to the card on close
+  const dialogRef = useModalA11y(onClose);
+  const notesRef = useRef(null);
+  const [postToDiscord, setPostToDiscord] = useState(true);
 
   // Mobile back button — push a history entry when modal opens so the back
   // button closes the modal instead of exiting the site/PWA
@@ -141,7 +137,8 @@ export default function BookModal({ book: initialBook, allReviews, onClose, onBo
   const saveReview = async () => {
     setSaving(true);
     try {
-      await api.saveReview({ book_id:book.id, rating:myRating, notes:myNotes });
+      // Discord only hears about a review the first time it's written; the checkbox lets you keep a new one quiet
+      await api.saveReview({ book_id:book.id, rating:myRating, notes:myNotes, silent: !postToDiscord });
       const fresh = await api.getReviews(book.id);
       setReviews(fresh);
       onReviewSaved?.(book.id, fresh);
@@ -251,13 +248,13 @@ export default function BookModal({ book: initialBook, allReviews, onClose, onBo
   const avg    = reviews.filter(r=>r.rating>0).reduce((s,r,_,a)=>s+r.rating/a.length,0);
 
   const tabStyle = (t) => ({
-    fontFamily:"monospace", fontSize:12, padding:"6px 14px", cursor:"pointer", border:"none",
+    fontFamily:"var(--font-ui)", fontSize:12, padding:"6px 14px", cursor:"pointer", border:"none",
     background:tab===t?C.accent2:"transparent", color:tab===t?C.bg:C.dim, borderRadius:3, transition:"all 0.15s"
   });
 
   return (
     <div onClick={onClose} style={{ position:"fixed", inset:0, background:"#00000099", zIndex:100, display:"flex", alignItems: isMobile ? "flex-end" : "flex-start", justifyContent:"center", padding: isMobile ? "0" : "12px 8px", overflowY: isMobile ? "hidden" : "auto" }}>
-      <div onClick={e=>e.stopPropagation()} style={{ background:`linear-gradient(160deg,${C.card},${C.card2})`, border:`1px solid ${C.border}`, borderLeft: isMobile ? "none" : `5px solid ${genres.length?genreColor(genres[0]):C.dim}`, borderTop: isMobile ? `4px solid ${genres.length?genreColor(genres[0]):C.dim}` : "none", borderRadius: isMobile ? "16px 16px 0 0" : 6, maxWidth: isMobile ? "100%" : 560, width:"100%", boxShadow:"0 20px 60px #00000099", overflowY:"auto", maxHeight: isMobile ? "92dvh" : "none", paddingBottom: isMobile ? "env(safe-area-inset-bottom)" : 0 }}>
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-label={book.title} onClick={e=>e.stopPropagation()} style={{ background:`linear-gradient(160deg,${C.card},${C.card2})`, border:`1px solid ${C.border}`, borderLeft: isMobile ? "none" : `5px solid ${genres.length?genreColor(genres[0]):C.dim}`, borderTop: isMobile ? `4px solid ${genres.length?genreColor(genres[0]):C.dim}` : "none", borderRadius: isMobile ? "16px 16px 0 0" : 6, maxWidth: isMobile ? "100%" : 560, width:"100%", boxShadow:"0 20px 60px #00000099", overflowY:"auto", maxHeight: isMobile ? "92dvh" : "none", paddingBottom: isMobile ? "env(safe-area-inset-bottom)" : 0 }}>
 
         {isMobile && <div style={{ width:36, height:4, background:"#3d2f5e", borderRadius:2, margin:"10px auto 4px" }} />}
         {book.cover_url && (
@@ -278,49 +275,49 @@ export default function BookModal({ book: initialBook, allReviews, onClose, onBo
               <input value={editForm.series} onChange={e=>setEditForm(f=>({...f,series:e.target.value}))} placeholder="Series" style={INP(C)} />
               <div style={{ display:"flex", gap:10 }}>
                 <div style={{ flex:1 }}>
-                  <label style={{ fontFamily:"monospace", fontSize:11, color:C.dimmer, display:"block", marginBottom:3 }}>DATE READ</label>
+                  <label style={{ fontFamily:"var(--font-ui)", fontSize:11, color:C.dimmer, display:"block", marginBottom:3 }}>DATE READ</label>
                   <DateField C={C} value={editForm.date_read} onChange={v=>setEditForm(f=>({...f,date_read:v}))} />
                 </div>
                 <div style={{ flex:1 }}>
-                  <label style={{ fontFamily:"monospace", fontSize:11, color:C.dimmer, display:"block", marginBottom:3 }}>TOTAL PAGES</label>
+                  <label style={{ fontFamily:"var(--font-ui)", fontSize:11, color:C.dimmer, display:"block", marginBottom:3 }}>TOTAL PAGES</label>
                   <input type="number" value={editForm.total_pages} onChange={e=>setEditForm(f=>({...f,total_pages:e.target.value}))} placeholder={book.total_pages ? `${book.total_pages} (book default)` : "e.g. 400"} style={INP(C)} />
                 </div>
               </div>
               <input value={editForm.cover_url} onChange={e=>setEditForm(f=>({...f,cover_url:e.target.value}))} placeholder="Cover URL" style={INP(C)} />
-              <input type="file" accept="image/*" onChange={e=>setCoverFile(e.target.files[0])} style={{ color:C.muted, fontFamily:"monospace", fontSize:12 }} />
+              <input type="file" accept="image/*" onChange={e=>setCoverFile(e.target.files[0])} style={{ color:C.muted, fontFamily:"var(--font-ui)", fontSize:12 }} />
               <div>
-                <label style={{ fontFamily:"monospace", fontSize:11, color:C.dimmer, display:"block", marginBottom:6 }}>GENRES — up to 8</label>
+                <label style={{ fontFamily:"var(--font-ui)", fontSize:11, color:C.dimmer, display:"block", marginBottom:6 }}>GENRES — up to 8</label>
                 <GenrePicker value={editForm.genres} onChange={g=>setEditForm(f=>({...f,genres:g}))} />
               </div>
               <div>
-                <label style={{ fontFamily:"monospace", fontSize:11, color:"#c04040", display:"block", marginBottom:6 }}>⚠ TRIGGER WARNINGS</label>
+                <label style={{ fontFamily:"var(--font-ui)", fontSize:11, color:"#c04040", display:"block", marginBottom:6 }}>⚠ TRIGGER WARNINGS</label>
                 <TwPicker value={editForm.trigger_warnings} onChange={t=>setEditForm(f=>({...f,trigger_warnings:t}))} />
               </div>
               <div style={{ display:"flex", gap:8 }}>
                 <button onClick={saveEdit} style={{ background:C.accent2, border:"none", borderRadius:3, color:C.bg, fontFamily:"'Playfair Display',serif", fontSize:13, fontWeight:700, padding:"7px 16px", cursor:"pointer" }}>Save</button>
-                <button onClick={()=>setEditing(false)} style={{ background:"transparent", border:`1px solid ${C.border}`, borderRadius:3, color:C.dim, fontFamily:"monospace", fontSize:12, padding:"7px 12px", cursor:"pointer" }}>Cancel</button>
+                <button onClick={()=>setEditing(false)} style={{ background:"transparent", border:`1px solid ${C.border}`, borderRadius:3, color:C.dim, fontFamily:"var(--font-ui)", fontSize:12, padding:"7px 12px", cursor:"pointer" }}>Cancel</button>
               </div>
             </div>
           ) : (
             <div>
               <div style={{ fontFamily:"'Playfair Display',serif", fontSize:22, color:C.text, fontWeight:700, lineHeight:1.3 }}>{book.title}</div>
               {book.author && <div style={{ fontFamily:"'EB Garamond',serif", fontSize:15, color:C.muted, fontStyle:"italic" }}>by {book.author}</div>}
-              {book.series && <div style={{ fontFamily:"monospace", fontSize:12, color:C.accent2 }}>📚 {book.series}</div>}
-              {book.total_pages && <div style={{ fontFamily:"monospace", fontSize:11, color:C.dimmer, marginTop:2 }}>{book.total_pages} pages</div>}
+              {book.series && <div style={{ fontFamily:"var(--font-ui)", fontSize:12, color:C.accent2, display:"flex", alignItems:"center", gap:5 }}><BookMarked size={13} aria-hidden="true" /> {book.series}</div>}
+              {book.total_pages && <div style={{ fontFamily:"var(--font-ui)", fontSize:11, color:C.dimmer, marginTop:2 }}>{book.total_pages} pages</div>}
               <div style={{ display:"flex", gap:8, flexWrap:"wrap", marginTop:8 }}>
-                {genres.map(g=><span key={g} style={{ fontFamily:"monospace", fontSize:12, color:genreColor(g), background:C.bg, padding:"2px 9px", borderRadius:20, border:`1px solid ${genreColor(g)}55` }}>{g}</span>)}
-                {fmtDate(book.date_read) && <span style={{ fontFamily:"monospace", fontSize:12, color:C.dimmer }}>Read {fmtDate(book.date_read)}</span>}
-                {reviews.length > 0 && <span style={{ fontFamily:"monospace", fontSize:12, color:C.dimmer }}>Club avg: {avg.toFixed(1)}★</span>}
+                {genres.map(g=><span key={g} style={{ fontFamily:"var(--font-ui)", fontSize:12, color:genreColor(g), background:C.bg, padding:"2px 9px", borderRadius:20, border:`1px solid ${genreColor(g)}55` }}>{g}</span>)}
+                {fmtDate(book.date_read) && <span style={{ fontFamily:"var(--font-ui)", fontSize:12, color:C.dimmer }}>Read {fmtDate(book.date_read)}</span>}
+                {reviews.length > 0 && <span style={{ fontFamily:"var(--font-ui)", fontSize:12, color:C.dimmer }}>Club avg: {avg.toFixed(1)}★</span>}
               </div>
               {/* TW toggle */}
               {tws.length > 0 && (
                 <div style={{ marginTop:8 }}>
-                  <button onClick={()=>setShowTw(v=>!v)} style={{ background:"transparent", border:"1px solid #c0404055", borderRadius:20, color:"#c04040", fontFamily:"monospace", fontSize:11, padding:"3px 10px", cursor:"pointer" }}>
+                  <button onClick={()=>setShowTw(v=>!v)} style={{ background:"transparent", border:"1px solid #c0404055", borderRadius:20, color:"#c04040", fontFamily:"var(--font-ui)", fontSize:11, padding:"3px 10px", cursor:"pointer" }}>
                     ⚠ {showTw?"Hide":"Show"} trigger warnings ({tws.length})
                   </button>
                   {showTw && (
                     <div style={{ marginTop:6, display:"flex", flexWrap:"wrap", gap:4 }}>
-                      {tws.map(t=><span key={t} style={{ fontFamily:"monospace", fontSize:11, color:"#e06060", background:"#c0404022", padding:"2px 9px", borderRadius:20, border:"1px solid #c0404044" }}>{t}</span>)}
+                      {tws.map(t=><span key={t} style={{ fontFamily:"var(--font-ui)", fontSize:11, color:"#e06060", background:"#c0404022", padding:"2px 9px", borderRadius:20, border:"1px solid #c0404044" }}>{t}</span>)}
                     </div>
                   )}
                 </div>
@@ -338,10 +335,28 @@ export default function BookModal({ book: initialBook, allReviews, onClose, onBo
           {tab === "reviews" && (
             <>
               <div style={{ background:C.vdark, border:`1px solid ${C.border}`, borderRadius:4, padding:"16px 18px" }}>
-                <div style={{ fontFamily:"monospace", fontSize:11, color:C.accent, marginBottom:8, letterSpacing:1 }}>MY REVIEW</div>
+                <div style={{ fontFamily:"var(--font-ui)", fontSize:11, color:C.accent, marginBottom:8, letterSpacing:1 }}>MY REVIEW</div>
                 <StarRating value={myRating} onChange={setMyRating} size={isMobile ? 32 : 22} />
-                <textarea value={myNotes} onChange={e=>setMyNotes(e.target.value)} placeholder="Your thoughts…" rows={3}
+                <textarea ref={notesRef} aria-label="Your review" value={myNotes} onChange={e=>setMyNotes(e.target.value)} placeholder="Your thoughts…" rows={3} maxLength={5000}
                   style={{ width:"100%", marginTop:10, background:C.bg, border:`1px solid ${C.border}`, borderRadius:3, color:C.text, fontFamily:"'EB Garamond',serif", fontSize:15, padding:"8px 12px", outline:"none", resize:"vertical", boxSizing:"border-box" }} />
+                <div style={{ display:"flex", gap:12, marginTop:8, alignItems:"center", flexWrap:"wrap" }}>
+                  <button type="button" className="btn btn-ghost" style={{ padding:"4px 10px", fontSize:12 }}
+                    title="Hide the selected text behind a spoiler tag (||like this||)"
+                    onClick={() => {
+                      const el = notesRef.current; if (!el) return;
+                      const r = wrapSelectionAsSpoiler(myNotes, el.selectionStart ?? myNotes.length, el.selectionEnd ?? myNotes.length);
+                      setMyNotes(r.value);
+                      requestAnimationFrame(() => { el.focus(); el.setSelectionRange(r.selectionStart, r.selectionEnd); });
+                    }}>
+                    <EyeOff size={13} aria-hidden="true" /> Spoiler
+                  </button>
+                  {!reviews.some(r => r.member_id === user?.id) && (
+                    <label style={{ display:"flex", alignItems:"center", gap:6, fontFamily:"var(--font-ui)", fontSize:12, color:C.muted, cursor:"pointer" }}>
+                      <input type="checkbox" checked={postToDiscord} onChange={e=>setPostToDiscord(e.target.checked)} style={{ accentColor:C.accent }} />
+                      Post to Discord
+                    </label>
+                  )}
+                </div>
                 <div style={{ display:"flex", gap:8, marginTop:10 }}>
                   <button onClick={saveReview} disabled={saving} style={{ background:saved?`#1a3a2a`:`linear-gradient(135deg,${C.accent},${C.accent2})`, border:"none", borderRadius:3, color:saved?"#7aff7a":C.bg, fontFamily:"'Playfair Display',serif", fontSize:13, fontWeight:700, padding:"7px 18px", cursor:saving?"not-allowed":"pointer", opacity:saving?0.7:1, transition:"background 0.3s" }}>
                     {saving?"Saving…":saved?"✓ Saved":"Save Review"}
@@ -349,11 +364,11 @@ export default function BookModal({ book: initialBook, allReviews, onClose, onBo
                   {reviews.find(r => r.member_id === user?.id) && (
                     confirmDelReview
                       ? <div style={{ display:"flex", gap:6, alignItems:"center" }}>
-                          <span style={{ fontFamily:"monospace", fontSize:12, color:"#c05070" }}>Delete?</span>
-                          <button onClick={() => { deleteReview(); setConfirmDelReview(false); }} style={{ background:"#5a1a30", border:"1px solid #a33", borderRadius:3, color:"#ffaacc", fontFamily:"monospace", fontSize:12, padding:"5px 10px", cursor:"pointer" }}>Yes</button>
-                          <button onClick={() => setConfirmDelReview(false)} style={{ background:"transparent", border:`1px solid ${C.border}`, borderRadius:3, color:C.dim, fontFamily:"monospace", fontSize:12, padding:"5px 10px", cursor:"pointer" }}>No</button>
+                          <span style={{ fontFamily:"var(--font-ui)", fontSize:12, color:"#c05070" }}>Delete?</span>
+                          <button onClick={() => { deleteReview(); setConfirmDelReview(false); }} style={{ background:"#5a1a30", border:"1px solid #a33", borderRadius:3, color:"#ffaacc", fontFamily:"var(--font-ui)", fontSize:12, padding:"5px 10px", cursor:"pointer" }}>Yes</button>
+                          <button onClick={() => setConfirmDelReview(false)} style={{ background:"transparent", border:`1px solid ${C.border}`, borderRadius:3, color:C.dim, fontFamily:"var(--font-ui)", fontSize:12, padding:"5px 10px", cursor:"pointer" }}>No</button>
                         </div>
-                      : <button onClick={() => setConfirmDelReview(true)} style={{ background:"transparent", border:"1px solid #904040", borderRadius:3, color:"#c06060", fontFamily:"monospace", fontSize:12, padding:"7px 14px", cursor:"pointer" }}>
+                      : <button onClick={() => setConfirmDelReview(true)} style={{ background:"transparent", border:"1px solid #904040", borderRadius:3, color:"#c06060", fontFamily:"var(--font-ui)", fontSize:12, padding:"7px 14px", cursor:"pointer" }}>
                           Delete
                         </button>
                   )}
@@ -362,22 +377,22 @@ export default function BookModal({ book: initialBook, allReviews, onClose, onBo
 
               {others.length > 0 && (
                 <div>
-                  <div style={{ fontFamily:"monospace", fontSize:11, color:C.dimmer, marginBottom:10, letterSpacing:1 }}>CLUB REVIEWS</div>
+                  <div style={{ fontFamily:"var(--font-ui)", fontSize:11, color:C.dimmer, marginBottom:10, letterSpacing:1 }}>CLUB REVIEWS</div>
                   <div style={{ display:"flex", flexDirection:"column", gap:12 }}>
                     {others.map(r => (
                       <div key={r.member_id} style={{ display:"flex", gap:10, alignItems:"flex-start" }}>
-                        <div onClick={()=>{ onClose(); navigate(`/profile/${r.member_id}`); }} style={{ cursor:"pointer" }}>
+                        <div {...clickable(()=>{ onClose(); navigate(`/profile/${r.member_id}`); }, `View ${r.member_name}'s profile`)} style={{ cursor:"pointer", borderRadius:"50%" }}>
                           <Avatar name={r.member_name} src={r.member_avatar} size={28} />
                         </div>
                         <div style={{ flex:1 }}>
                           <div style={{ display:"flex", gap:8, alignItems:"center", marginBottom:2 }}>
-                            <span onClick={()=>{ onClose(); navigate(`/profile/${r.member_id}`); }}
-                              style={{ fontFamily:"monospace", fontSize:12, color:C.accent, cursor:"pointer", textDecoration:"underline", textDecorationStyle:"dotted" }}>
+                            <span {...clickable(()=>{ onClose(); navigate(`/profile/${r.member_id}`); }, `View ${r.member_name}'s profile`)}
+                              style={{ fontFamily:"var(--font-ui)", fontSize:12, color:C.accent, cursor:"pointer", textDecoration:"underline", textDecorationStyle:"dotted" }}>
                               {r.member_name}
                             </span>
                             <StarRating value={r.rating} size={12} />
                           </div>
-                          {r.notes && <div style={{ fontFamily:"'EB Garamond',serif", fontSize:14, color:C.muted, fontStyle:"italic", lineHeight:1.5 }}>"{r.notes}"</div>}
+                          {r.notes && <div style={{ fontFamily:"'EB Garamond',serif", fontSize:15, color:C.muted, fontStyle:"italic", lineHeight:1.5 }}>“<ReviewText text={r.notes} />”</div>}
                         </div>
                       </div>
                     ))}
@@ -402,7 +417,7 @@ export default function BookModal({ book: initialBook, allReviews, onClose, onBo
           {tab === "progress" && (
             <div style={{ display:"flex", flexDirection:"column", gap:12 }}>
               <div>
-                <label style={{ fontFamily:"monospace", fontSize:11, color:C.dimmer, display:"block", marginBottom:6 }}>STATUS</label>
+                <label style={{ fontFamily:"var(--font-ui)", fontSize:11, color:C.dimmer, display:"block", marginBottom:6 }}>STATUS</label>
                 <div style={{ display:"flex", gap:6, flexWrap:"wrap" }}>
                   {Object.entries(STATUS_LABELS).map(([k,v]) => (
                     <button key={k} onClick={() => {
@@ -410,7 +425,7 @@ export default function BookModal({ book: initialBook, allReviews, onClose, onBo
                       if (k !== "finished") { updates.finished_at = null; setFinishedAt(""); }
                       saveProgressSafe(updates);
                     }}
-                      style={{ background:progress?.status===k?STATUS_COLORS[k]+"44":"transparent", border:`1px solid ${progress?.status===k?STATUS_COLORS[k]:C.border}`, borderRadius:20, color:progress?.status===k?STATUS_COLORS[k]:C.dim, fontFamily:"monospace", fontSize:11, padding:"4px 12px", cursor:"pointer" }}>
+                      style={{ background:progress?.status===k?STATUS_COLORS[k]+"44":"transparent", border:`1px solid ${progress?.status===k?STATUS_COLORS[k]:C.border}`, borderRadius:20, color:progress?.status===k?STATUS_COLORS[k]:C.dim, fontFamily:"var(--font-ui)", fontSize:11, padding:"4px 12px", cursor:"pointer" }}>
                       {v}
                     </button>
                   ))}
@@ -420,14 +435,14 @@ export default function BookModal({ book: initialBook, allReviews, onClose, onBo
               {(progress?.status==="reading"||progress?.status==="finished") && (
                 <div style={{ display:"flex", gap:10 }}>
                   <div style={{ flex:1 }}>
-                    <label style={{ fontFamily:"monospace", fontSize:11, color:C.dimmer, display:"block", marginBottom:4 }}>CURRENT PAGE</label>
+                    <label style={{ fontFamily:"var(--font-ui)", fontSize:11, color:C.dimmer, display:"block", marginBottom:4 }}>CURRENT PAGE</label>
                     <input type="number" min={0} value={curPageIn}
                       onFocus={()=>{ pageFocused.current = true; }}
                       onChange={onPageType("current_page", setCurPageIn)}
                       onBlur={()=>onPageBlur("current_page", curPageIn)} style={INP(C)} />
                   </div>
                   <div style={{ flex:1 }}>
-                    <label style={{ fontFamily:"monospace", fontSize:11, color:C.dimmer, display:"block", marginBottom:4 }}>TOTAL PAGES</label>
+                    <label style={{ fontFamily:"var(--font-ui)", fontSize:11, color:C.dimmer, display:"block", marginBottom:4 }}>TOTAL PAGES</label>
                     <input type="number" min={1} value={totPageIn}
                       onFocus={()=>{ pageFocused.current = true; }}
                       onChange={onPageType("total_pages", setTotPageIn)}
@@ -442,7 +457,7 @@ export default function BookModal({ book: initialBook, allReviews, onClose, onBo
 
               {progress?.status==="finished" && (
                 <div>
-                  <label style={{ fontFamily:"monospace", fontSize:11, color:C.dimmer, display:"block", marginBottom:4 }}>DATE FINISHED</label>
+                  <label style={{ fontFamily:"var(--font-ui)", fontSize:11, color:C.dimmer, display:"block", marginBottom:4 }}>DATE FINISHED</label>
                   <DateField C={C} value={finishedAt}
                     onChange={v => { setFinishedAt(v); saveProgressSafe({ finished_at: v || null }); }} />
                 </div>
@@ -450,18 +465,18 @@ export default function BookModal({ book: initialBook, allReviews, onClose, onBo
 
               {progress?.status==="dnf" && (
                 <div>
-                  <label style={{ fontFamily:"monospace", fontSize:11, color:"#904040", display:"block", marginBottom:4 }}>WHY DID YOU DNF?</label>
+                  <label style={{ fontFamily:"var(--font-ui)", fontSize:11, color:"#904040", display:"block", marginBottom:4 }}>WHY DID YOU DNF?</label>
                   <textarea value={dnfReason} onChange={e=>{ setDnfReason(e.target.value); if (dnfState) setDnfState(""); }}
                     onBlur={() => { if ((dnfReason.trim()||null) !== (progress?.dnf_reason||null)) saveDnfReason(); }}
                     placeholder="Optional — what made you stop?" rows={3}
                     style={{ width:"100%", background:C.bg, border:"1px solid #90404055", borderRadius:3, color:C.text, fontFamily:"'EB Garamond',serif", fontSize:16, padding:"7px 11px", outline:"none", resize:"vertical", boxSizing:"border-box" }} />
                   <div style={{ display:"flex", alignItems:"center", gap:10, marginTop:6 }}>
                     <button onClick={saveDnfReason} disabled={dnfState==="saving"}
-                      style={{ background:"transparent", border:"1px solid #904040", borderRadius:3, color:"#c06060", fontFamily:"monospace", fontSize:12, padding:"6px 14px", cursor:"pointer" }}>
+                      style={{ background:"transparent", border:"1px solid #904040", borderRadius:3, color:"#c06060", fontFamily:"var(--font-ui)", fontSize:12, padding:"6px 14px", cursor:"pointer" }}>
                       {dnfState==="saving" ? "Saving…" : "Save reason"}
                     </button>
-                    {dnfState==="saved" && <span style={{ fontFamily:"monospace", fontSize:11, color:"#60c080" }}>✓ Saved</span>}
-                    {dnfState && dnfState!=="saved" && dnfState!=="saving" && <span style={{ fontFamily:"monospace", fontSize:11, color:"#e06060" }}>{dnfState}</span>}
+                    {dnfState==="saved" && <span style={{ fontFamily:"var(--font-ui)", fontSize:11, color:"#60c080" }}>✓ Saved</span>}
+                    {dnfState && dnfState!=="saved" && dnfState!=="saving" && <span style={{ fontFamily:"var(--font-ui)", fontSize:11, color:"#e06060" }}>{dnfState}</span>}
                   </div>
                 </div>
               )}
@@ -471,19 +486,19 @@ export default function BookModal({ book: initialBook, allReviews, onClose, onBo
           {/* Footer */}
           <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", borderTop:`1px solid ${C.border}`, paddingTop:14 }}>
             <div style={{ display:"flex", gap:8 }}>
-              <button onClick={onClose} style={{ background:"transparent", border:`1px solid ${C.border}`, borderRadius:3, color:C.dim, fontFamily:"monospace", fontSize:12, padding:"6px 14px", cursor:"pointer" }}>Close</button>
+              <button onClick={onClose} style={{ background:"transparent", border:`1px solid ${C.border}`, borderRadius:3, color:C.dim, fontFamily:"var(--font-ui)", fontSize:12, padding:"6px 14px", cursor:"pointer" }}>Close</button>
               {(user?.is_admin||book.added_by===user?.id) && !editing && (
-                <button onClick={()=>setEditing(true)} style={{ background:"transparent", border:`1px solid ${C.border}`, borderRadius:3, color:C.dim, fontFamily:"monospace", fontSize:12, padding:"6px 14px", cursor:"pointer" }}>Edit</button>
+                <button onClick={()=>setEditing(true)} style={{ background:"transparent", border:`1px solid ${C.border}`, borderRadius:3, color:C.dim, fontFamily:"var(--font-ui)", fontSize:12, padding:"6px 14px", cursor:"pointer" }}>Edit</button>
               )}
             </div>
             {(user?.is_admin||book.added_by===user?.id) && (
               confirmDel
                 ? <div style={{ display:"flex", gap:8 }}>
-                    <span style={{ fontFamily:"monospace", fontSize:12, color:"#c05070", alignSelf:"center" }}>Remove?</span>
-                    <button onClick={()=>{onBookDeleted(book.id);onClose();}} style={{ background:"#5a1a30", border:"1px solid #a33", borderRadius:3, color:"#ffaacc", fontFamily:"monospace", fontSize:12, padding:"5px 12px", cursor:"pointer" }}>Yes</button>
-                    <button onClick={()=>setConfirmDel(false)} style={{ background:"transparent", border:`1px solid ${C.border}`, borderRadius:3, color:C.dim, fontFamily:"monospace", fontSize:12, padding:"5px 12px", cursor:"pointer" }}>No</button>
+                    <span style={{ fontFamily:"var(--font-ui)", fontSize:12, color:"#c05070", alignSelf:"center" }}>Remove?</span>
+                    <button onClick={()=>{onBookDeleted(book.id);onClose();}} style={{ background:"#5a1a30", border:"1px solid #a33", borderRadius:3, color:"#ffaacc", fontFamily:"var(--font-ui)", fontSize:12, padding:"5px 12px", cursor:"pointer" }}>Yes</button>
+                    <button onClick={()=>setConfirmDel(false)} style={{ background:"transparent", border:`1px solid ${C.border}`, borderRadius:3, color:C.dim, fontFamily:"var(--font-ui)", fontSize:12, padding:"5px 12px", cursor:"pointer" }}>No</button>
                   </div>
-                : <button onClick={()=>setConfirmDel(true)} style={{ background:"transparent", border:`1px solid ${C.border}`, borderRadius:3, color:C.dimmer, fontFamily:"monospace", fontSize:12, padding:"6px 12px", cursor:"pointer" }}>Remove book</button>
+                : <button onClick={()=>setConfirmDel(true)} style={{ background:"transparent", border:`1px solid ${C.border}`, borderRadius:3, color:C.dimmer, fontFamily:"var(--font-ui)", fontSize:12, padding:"6px 12px", cursor:"pointer" }}>Remove book</button>
             )}
           </div>
         </div>

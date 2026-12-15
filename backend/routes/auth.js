@@ -1,4 +1,5 @@
 const router  = require("express").Router();
+const crypto  = require("crypto");
 const axios   = require("axios");
 const jwt     = require("jsonwebtoken");
 const pool    = require("../db/pool");
@@ -6,6 +7,26 @@ const { discordRequest } = require("../discord");
 const { fail } = require("../http");
 
 const DISCORD_API = "https://discord.com/api/v10";
+
+// ── OAuth "state" — stops login CSRF (someone tricking your browser into finishing THEIR login) ──
+// A random value goes into a short-lived cookie AND the Discord URL; when Discord sends the
+// browser back, the two must match. The cookie is set and read on the backend's own domain.
+const STATE_COOKIE = "dbc_oauth_state";
+const cookieOpts = () => ({
+  httpOnly: true,
+  secure:   process.env.NODE_ENV === "production",
+  sameSite: "lax",          // lax (not strict) so the cookie survives the redirect back from Discord
+  path:     "/auth",
+});
+function readCookie(req, name) {
+  const hit = (req.headers.cookie || "").split(/;\s*/).find(c => c.startsWith(name + "="));
+  if (!hit) return "";
+  try { return decodeURIComponent(hit.slice(name.length + 1)); } catch { return ""; }
+}
+function sameSecret(a, b) {
+  const x = Buffer.from(String(a)), y = Buffer.from(String(b));
+  return x.length > 0 && x.length === y.length && crypto.timingSafeEqual(x, y);
+}
 
 // Only people who are in the club's Discord server may log in. Asks Discord
 // (using the bot, which is already in the server) whether this user is a member.
@@ -26,18 +47,27 @@ async function isGuildMember(discordId) {
 }
 
 router.get("/discord", (req, res) => {
+  const state = crypto.randomBytes(24).toString("hex");
+  res.cookie(STATE_COOKIE, state, { ...cookieOpts(), maxAge: 10 * 60 * 1000 });
   const params = new URLSearchParams({
     client_id:     process.env.DISCORD_CLIENT_ID,
     redirect_uri:  process.env.DISCORD_REDIRECT_URI,
     response_type: "code",
     scope:         "identify",
+    state,
   });
   res.redirect(`https://discord.com/api/oauth2/authorize?${params}`);
 });
 
 router.get("/discord/callback", async (req, res) => {
-  const { code } = req.query;
+  const { code, state } = req.query;
+  const expectedState = readCookie(req, STATE_COOKIE);
+  res.clearCookie(STATE_COOKIE, cookieOpts());   // single use, win or lose
   if (!code) return res.redirect(`${process.env.FRONTEND_URL}?error=no_code`);
+  if (!sameSecret(state || "", expectedState)) {
+    console.warn("OAuth state mismatch — login rejected");
+    return res.redirect(`${process.env.FRONTEND_URL}?error=oauth_failed`);
+  }
 
   try {
     const tokenRes = await axios.post(

@@ -7,6 +7,11 @@ types.setTypeParser(1082, v => v);
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
   ssl: { rejectUnauthorized: false },
+  // Serverless: every warm function instance holds its own pool, so keep each one small
+  // (Neon's free tier has a low connection cap). Use Neon's *pooled* connection string too.
+  max: 5,
+  idleTimeoutMillis: 10000,
+  connectionTimeoutMillis: 10000,
 });
 
 module.exports = pool;

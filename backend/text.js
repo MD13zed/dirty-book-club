@@ -5,7 +5,7 @@
 // our Discord embeds. Backslash-escapes Discord's markdown characters so the text
 // shows exactly as typed.
 function md(text) {
-  return String(text ?? "").replace(/([\\*_~`|>\[\]])/g, "\\$1");
+  return String(text ?? "").replace(/([\\*_~`|>[\]])/g, "\\$1");
 }
 
 // For ILIKE / LIKE: make %, _ and \ in what someone typed match literally instead of acting as wildcards.
@@ -45,4 +45,15 @@ function clipForDiscord(content, max = DISCORD_SAFE_LENGTH) {
   return cut.slice(0, cut.lastIndexOf("\n")) + note;
 }
 
-module.exports = { md, likeEscape, rankLabel, splitForDiscord, clipForDiscord, DISCORD_SAFE_LENGTH };
+// Shorten review text for a Discord preview WITHOUT breaking spoiler tags. Reviews use Discord's own
+// ||spoiler|| syntax; if the cut lands inside one, the odd "||" would hide (or reveal) the rest of the
+// message, so close it. Counts characters, not UTF-16 units.
+function clipKeepSpoilers(text, max) {
+  const chars = Array.from(String(text ?? "").trim());
+  if (chars.length <= max) return chars.join("");
+  let cut = chars.slice(0, max - 1).join("").replace(/\s+$/, "") + "…";
+  if (((cut.match(/\|\|/g) || []).length) % 2 === 1) cut += "||";
+  return cut;
+}
+
+module.exports = { md, likeEscape, clipKeepSpoilers, rankLabel, splitForDiscord, clipForDiscord, DISCORD_SAFE_LENGTH };

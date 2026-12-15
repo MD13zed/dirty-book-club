@@ -1,4 +1,4 @@
-const CACHE     = "spicy-shelf-v6";   // bumped: wipes older caches, including any that stored a login-token URL
+const CACHE     = "spicy-shelf-v7";   // bumped: new app shell (fonts, styles, pages) — wipes older caches
 const OFFLINE   = "/offline.html";
 
 // App shell — files to cache on install

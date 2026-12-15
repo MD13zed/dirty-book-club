@@ -4,6 +4,64 @@ All notable changes to The Spicy Shelf are documented here.
 
 ---
 
+## [3.10.0] — 2026-12-15
+
+> No new migration beyond 3.9.0's. Frontend only: `cd frontend && npm install` (adds `@tanstack/react-query` and `lucide-react`).
+
+### Added
+- **Club Stats page** (`/stats`, linked in the navbar) — books and pages finished this year, finished-per-month chart, top readers, rating breakdown, highest rated / most reviewed books, top genres.
+- **Current-BOTM banner** at the top of the library: countdown to the finish-by date, your own progress, and collapsible discussion questions.
+- **Reading goal** on profiles — progress bar toward your yearly goal, editable from *Edit profile*.
+- **Spoiler tags in reviews** — `||like this||` renders as tap-to-reveal text in the book modal and on profiles, with a **Spoiler** button above the review box. Same syntax as Discord, so it stays hidden there too.
+- **Post to Discord** checkbox when writing a brand-new review.
+- **Skeleton loaders** while the library loads; proper empty states and **error screens with a "Try again" button** (library, nominations, reading now, stats, admin) instead of silent failures.
+- Styled confirmation dialog (replaces the browser `confirm()` for removing a member) and a "Skip to content" link.
+- Link-preview image and `og:` tags so the site looks right when pasted into Discord; `robots.txt` + `noindex` (it's a private club).
+- 18+ notice and clearer login error messages on the sign-in page.
+- ESLint for the frontend, a GitHub Actions workflow (`.github/workflows/ci.yml`) and `.prettierrc.json`.
+
+### Changed
+- **One name everywhere:** the tab title, navbar and login page now say *The Spicy Shelf* (previously "Dirty Book Club").
+- **Typography:** Inter for all UI text and labels; Playfair Display kept for headings and EB Garamond for reading text. Previously nearly every label used monospace.
+- **Icons:** emoji in the navigation, tabs, buttons, empty states and banners replaced with lucide icons (status chips and genres keep their emoji).
+- **Readable colours:** the `muted`, `dim` and `dimmer` text colours in all six themes were lightened to at least 4.5:1 contrast — small grey text was hard to read on phones. Star ratings now follow the theme.
+- **Data loading** moved to TanStack Query: books, reviews, progress, nominations and Reading Now are cached, refresh on focus, and update instantly after you act. Nomination votes are optimistic (instant, roll back on error). Removing a book now waits for the server and tells you if it fails.
+- **Library page split into components** (`AddBookForm`, `CsvImportModal`, `NominationsView`, `ReadingNowView`, `BotmHistoryView`, `BotmBanner`) with helpers in `src/lib/`. The two near-identical add-book forms (phone sheet and desktop panel) are now one component. `useIsMobile` lives in `src/hooks/` instead of being copied into five files.
+- **Accessibility:** dialogs trap focus, close on Escape, lock page scroll and return focus; card rows and lists are keyboard-operable; star ratings are real buttons with labels; visible keyboard focus ring; reduced-motion support.
+- Theme colours are exposed as CSS variables (`--c-*`), shared button/skeleton classes live in `src/styles.css`, and the phone browser bar follows the theme.
+- Choosing a theme now sends only the theme to the server, instead of the whole profile.
+- Service worker cache bumped to `spicy-shelf-v7`.
+
+---
+
+## [3.9.0] — 2026-12-15
+
+> **Run `backend/db/v8_migration.sql` in the Neon SQL Editor first** (adds `members.reading_goal`, `books.botm_due`, `books.botm_questions`), then deploy. Run `cd backend && npm install` for the new `helmet` package (and update the lockfile). No slash-command changes.
+
+### Security
+- **Only the person who added a book (or an admin) can edit it.** `PATCH /api/books/:id` previously let any logged-in member change any book; it now applies the same rule as delete.
+- **Discord login checks an OAuth `state`** (random value in a short-lived cookie) — stops login-CSRF.
+- **Login tokens are re-checked on every request:** the member must still exist (a removed member's 30-day token stops working immediately) and the token must be HS256.
+- `helmet` adds standard security headers to API responses.
+
+### Added
+- **Reading goal** — `members.reading_goal`; `PATCH /api/members/me` accepts `reading_goal` (1–1000 or blank) and `GET /api/members/:id` returns it with `finished_this_year`.
+- **`GET /api/stats`** — club-wide numbers for the new Stats page.
+- **BOTM finish-by date and discussion questions** — `POST /api/admin/botm` accepts `due_date` and `questions`. The announcement embed shows "Finish by" (rendered in each reader's own timezone) and the questions are posted as the first message in the thread.
+- `POST /api/reviews` accepts `silent: true` to skip the Discord post.
+
+### Fixed
+- **Editing a review no longer re-announces it in Discord.** Only the first time a member writes something about a book is posted (the Discord message also no longer fires for an empty save).
+- **Spoiler tags survive truncation.** Review previews in Discord, the weekly digest and `/members` cut long text without leaving a half-open `||` that would hide or reveal the rest of the message.
+
+### Changed
+- `backend/db/schema.sql` is now the complete, current schema (it was missing `book_tw`, `nominations`, `nomination_votes`, `cron_runs`, the Dialed/Krillion tables and several columns). Safe to re-run; the numbered migrations remain as upgrade steps.
+- Database connections capped at 5 per serverless instance (Neon free tier has a low connection limit — also use Neon's *pooled* connection string).
+- ESLint for the backend (`npm run lint`).
+- `.gitignore` now also ignores `dist/` and `.vercel/`.
+
+---
+
 ## [3.8.1] — 2026-12-08
 
 ### Changed

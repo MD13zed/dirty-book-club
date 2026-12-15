@@ -29,7 +29,7 @@ export default function LoginSuccess() {
       <span style={{ fontFamily:"'Playfair Display',serif", fontSize:20, color:"#e05070", fontStyle:"italic" }}>
         Login failed — couldn't verify your account.
       </span>
-      <button onClick={() => navigate("/")} style={{ background:"transparent", border:"1px solid #b08af0", borderRadius:4, color:"#b08af0", fontFamily:"monospace", fontSize:13, padding:"8px 20px", cursor:"pointer" }}>
+      <button onClick={() => navigate("/")} style={{ background:"transparent", border:"1px solid #b08af0", borderRadius:4, color:"#b08af0", fontFamily:"var(--font-ui)", fontSize:13, padding:"8px 20px", cursor:"pointer" }}>
         Back to home
       </button>
     </div>

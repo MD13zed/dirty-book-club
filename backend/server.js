@@ -2,9 +2,14 @@ require("dotenv").config();
 const express   = require("express");
 const cors      = require("cors");
 const rateLimit = require("express-rate-limit");
+const helmet    = require("helmet");
 
 const app = express();
 app.set("trust proxy", 1);
+
+// Standard security headers (nosniff, no framing, HSTS …). Cross-origin resource policy is relaxed
+// because the frontend lives on another domain and loads covers from /api/booksearch/cover.
+app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
 
 app.use(cors({ origin: process.env.FRONTEND_URL || "*", credentials: true }));
 
@@ -34,6 +39,7 @@ app.use("/api/uploads",       require("./routes/uploads"));
 app.use("/api/booksearch",    require("./routes/booksearch"));
 app.use("/api/nominations",   require("./routes/nominations"));
 app.use("/api/reading-now",   require("./routes/reading-now"));
+app.use("/api/stats",         require("./routes/stats"));
 app.use("/api/digest",        require("./routes/digest"));
 app.use("/api/yearend",       require("./routes/yearend"));
 app.use("/api/dialed-morning", require("./routes/dialed-morning"));

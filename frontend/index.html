@@ -3,8 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Dirty Book Club</title>
-  <meta name="description" content="Your private book club library — track, review, and discuss spicy reads together." />
+  <title>The Spicy Shelf</title>
+  <meta name="description" content="The Spicy Shelf — the club's private library for tracking, reviewing, and discussing spicy reads together." />
+  <!-- Private club site: keep it out of search engines. Link previews (Discord etc.) still work. -->
+  <meta name="robots" content="noindex, nofollow" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="The Spicy Shelf" />
+  <meta property="og:title" content="The Spicy Shelf" />
+  <meta property="og:description" content="The club's private library of spicy reads." />
+  <meta property="og:image" content="https://thespicyshelf.vercel.app/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
   <meta name="theme-color" content="#0d0a14" />
   <!-- Favicon — ico for desktop browsers, png fallbacks -->
   <link rel="icon" href="/favicon.ico" sizes="any" />
@@ -19,15 +29,9 @@
   <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,700&family=EB+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet" />
-  <style>
-    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
-    html, body, #root { height:100%; }
-    body { background:#0d0a14; color:#e8daf8; font-family:'EB Garamond',serif; padding-bottom: env(safe-area-inset-bottom); }
-    ::-webkit-scrollbar { width:6px; }
-    ::-webkit-scrollbar-track { background:#0d0a14; }
-    ::-webkit-scrollbar-thumb { background:#2e2448; border-radius:3px; }
-  </style>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,700&family=EB+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet" />
+  <!-- Just enough to avoid a white flash before the app's stylesheet (src/styles.css) loads -->
+  <style>body { margin:0; background:#0d0a14; }</style>
 </head>
 <body>
   <div id="root"></div>

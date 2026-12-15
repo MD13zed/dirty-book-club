@@ -32,6 +32,8 @@ A private book club library for tracking, reviewing, and discussing reads togeth
 - Member avatars shown on cards indicating who has reviewed
 - Click a reviewer's name in the book modal to go to their profile
 - Filter your reviews by star rating on your profile page
+- **Spoilers** — wrap text in `||double bars||` (or press the **Spoiler** button) and it stays hidden until tapped, here and in Discord
+- New reviews are announced in Discord once; editing a review never re-posts it, and a **Post to Discord** checkbox lets you keep a new one quiet
 
 ### Reading Now
 - Dedicated tab showing every club member who is currently reading, with book cover, progress bar and percentage
@@ -51,6 +53,10 @@ A private book club library for tracking, reviewing, and discussing reads togeth
 - Thread automatically created in the book discussions channel
 - Gold BOTM banner on the book card with the month name
 - **BOTM History tab** — all members can browse every past BOTM sorted newest first, with club average rating, review count, and page count per book
+- **Countdown banner** — the current BOTM sits at the top of the library with days left to finish, your own progress, and the **discussion questions**. The admin sets an optional finish-by date and questions (one per line); the Discord announcement shows the date and the thread opens with the questions
+
+### Club Stats
+- A **Stats** page for every member: books and pages finished this year, books finished per month, top readers, rating breakdown, highest rated / most reviewed books and the most common genres
 
 ### Member Profiles
 - Discord avatar and username synced automatically on login
@@ -59,6 +65,7 @@ A private book club library for tracking, reviewing, and discussing reads togeth
 - Reviews filterable by star rating
 - Reading progress list with DNF reasons shown
 - Theme picker — saves per member
+- **Yearly reading goal** — set a "books this year" goal and watch the progress bar fill as you finish books
 
 ### Admin Dashboard
 - Stats: total books, reviews, members, average rating, top rated books, genre breakdown
@@ -115,7 +122,7 @@ The API deploys from the `backend/` folder (Vercel → Settings → Build and De
 
 | Layer | Technology |
 |---|---|
-| Frontend | React 18, Vite, React Router |
+| Frontend | React 18, Vite, React Router, TanStack Query (cached data), lucide-react (icons) |
 | Backend | Node.js, Express (Vercel serverless) |
 | Database | PostgreSQL via Neon |
 | Auth | Discord OAuth2 + JWT |
@@ -128,8 +135,8 @@ The API deploys from the `backend/` folder (Vercel → Settings → Build and De
 ## Database Schema
 
 ```
-members           — Discord ID, username, avatar, bio, theme, admin flag
-books             — title, author, series, cover, date read, total pages, BOTM month
+members           — Discord ID, username, avatar, bio, theme, admin flag, yearly reading goal
+books             — title, author, series, cover, date read, total pages, BOTM month + finish-by date + discussion questions
 book_genres       — up to 8 genres per book
 book_tw           — trigger warning tags per book
 reviews           — rating + notes per member per book
@@ -236,6 +243,21 @@ git push origin master
 ```
 
 Vercel auto-deploys both frontend and backend on every push.
+
+---
+
+## Development
+
+`backend/db/schema.sql` is the complete, current schema (safe to re-run). The numbered `v*_migration.sql` files are the upgrade steps for an existing database — run any you haven't yet in the Neon SQL Editor **before** deploying the release that needs them (the CHANGELOG says which).
+
+```bash
+cd backend  && npm install && npm run lint    # ESLint (errors fail CI, warnings don't)
+cd frontend && npm install && npm run lint && npm run build
+```
+
+GitHub Actions (`.github/workflows/ci.yml`) runs the same checks on every push and pull request. `.prettierrc.json` holds the formatting rules if you want to use Prettier (`npx prettier --write <file>`); it isn't enforced.
+
+Security notes: logins carry a signed 30-day token, but the server re-checks on every request that the member still exists, and admin rights are always read from the database — never from the token. Discord login uses an OAuth `state` check, slash-command requests are signature-verified, and cron endpoints require `CRON_SECRET`.
 
 ---
 

@@ -91,17 +91,31 @@ router.delete("/books/:id", async (req, res) => {
 // POST /api/admin/botm
 router.post("/botm", async (req, res) => {
   try {
-    const { book_id, month, announce = true } = req.body || {};
+    const { book_id, month, announce = true, due_date, questions } = req.body || {};
     if (!isUuid(book_id) || !month) return res.status(400).json({ error: "book_id and month required" });
     // The weekly digest sorts Book-of-the-Month picks by this, so it has to be "Month YYYY"
     if (!MONTH_RE.test(month)) return res.status(400).json({ error: 'Month must look like "October 2026"' });
+
+    // Optional: a "finish by" date (drives the countdown on the site) and discussion questions (one per line)
+    let due = null;
+    if (due_date !== undefined && due_date !== null && due_date !== "") {
+      const ok = typeof due_date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(due_date) && !Number.isNaN(Date.parse(`${due_date}T12:00:00Z`));
+      if (!ok) return res.status(400).json({ error: "Finish-by date must look like 2026-12-31" });
+      due = due_date;
+    }
+    let qs = null;
+    if (questions !== undefined && questions !== null && String(questions).trim() !== "") {
+      if (typeof questions !== "string") return res.status(400).json({ error: "Questions must be text" });
+      qs = questions.split("\n").map(q => q.trim()).filter(Boolean).join("\n");
+      if (qs.length > 3000) return res.status(400).json({ error: "Discussion questions are too long (max 3000 characters)" });
+    }
 
     const { rows: [book] } = await pool.query("SELECT * FROM books WHERE id=$1", [book_id]);
     if (!book) return res.status(404).json({ error: "Book not found" });
 
     // Only set botm_month on the newly picked book — previously picked BOTMs
     // must keep their own botm_month so BOTM history / library badges still show them.
-    await pool.query("UPDATE books SET botm_month=$1 WHERE id=$2", [month, book_id]);
+    await pool.query("UPDATE books SET botm_month=$1, botm_due=$3, botm_questions=$4 WHERE id=$2", [month, book_id, due, qs]);
     // The pick is no longer a candidate — drop its nomination (its votes go with it)
     await pool.query("DELETE FROM nominations WHERE book_id=$1", [book_id]);
 
@@ -116,7 +130,7 @@ router.post("/botm", async (req, res) => {
       try {
         result = await announceBookOfTheMonth({
           title: book.title, author: book.author, series: book.series,
-          genres, cover_url: book.cover_url, month,
+          genres, cover_url: book.cover_url, month, due_date: due, questions: qs,
         });
       } catch (e) {
         console.error("Discord announce error:", e.message);

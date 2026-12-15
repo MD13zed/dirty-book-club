@@ -6,16 +6,26 @@ const RATINGS = [1,2,3,4,5];
 export function StarRating({ value, onChange, size = 20 }) {
   const { C } = useTheme();
   const [hover, setHover] = useState(0);
+  const empty = C.border;                                   // follows the theme (was a hard-coded purple)
+  // Read-only: a single labelled image. Editable: five real buttons (keyboard + screen-reader friendly).
+  if (!onChange) {
+    return (
+      <div role="img" aria-label={value ? `${value} out of 5 stars` : "Not rated"} style={{ display:"flex", gap:2 }}>
+        {RATINGS.map(s => <span key={s} aria-hidden="true" style={{ fontSize:size, color:s<=value?C.accent:empty, userSelect:"none", lineHeight:1 }}>★</span>)}
+      </div>
+    );
+  }
   return (
-    <div style={{ display:"flex", gap:2 }}>
+    <div role="group" aria-label="Your rating" style={{ display:"flex", gap:2 }}>
       {RATINGS.map(s => (
-        <span key={s}
-          onClick={() => onChange?.(value === s ? 0 : s)}
-          onMouseEnter={() => onChange && setHover(s)}
-          onMouseLeave={() => onChange && setHover(0)}
-          style={{ fontSize:size, cursor:onChange?"pointer":"default", color:s<=(hover||value)?C.accent:"#2e2448", transition:"color 0.15s", userSelect:"none" }}>
+        <button type="button" key={s}
+          aria-label={`${s} ${s === 1 ? "star" : "stars"}`} aria-pressed={value === s}
+          onClick={() => onChange(value === s ? 0 : s)}
+          onMouseEnter={() => setHover(s)}
+          onMouseLeave={() => setHover(0)}
+          style={{ background:"none", border:"none", padding:"0 1px", fontSize:size, lineHeight:1, color:s<=(hover||value)?C.accent:empty, transition:"color 0.15s", userSelect:"none" }}>
           ★
-        </span>
+        </button>
       ))}
     </div>
   );
@@ -30,7 +40,7 @@ export function Avatar({ name, src, size = 28 }) {
   })();
   if (src) return <img src={src} alt={name} style={{ width:size, height:size, borderRadius:"50%", objectFit:"cover", flexShrink:0 }} />;
   return (
-    <div style={{ width:size, height:size, borderRadius:"50%", background:color, display:"flex", alignItems:"center", justifyContent:"center", fontSize:size*0.42, fontWeight:700, color:"#0d0a14", flexShrink:0, fontFamily:"monospace" }}>
+    <div style={{ width:size, height:size, borderRadius:"50%", background:color, display:"flex", alignItems:"center", justifyContent:"center", fontSize:size*0.42, fontWeight:700, color:"#0d0a14", flexShrink:0, fontFamily:"var(--font-ui)" }}>
       {(name||"?")[0].toUpperCase()}
     </div>
   );
@@ -199,22 +209,22 @@ export function GenrePicker({ value, onChange }) {
   return (
     <div>
       <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search genres…"
-        style={{ width:"100%", background:C.bg, border:`1px solid ${C.border}`, borderRadius:6, color:C.text, fontFamily:"monospace", fontSize:12, padding:"6px 10px", outline:"none", marginBottom:8, boxSizing:"border-box" }} />
+        style={{ width:"100%", background:C.bg, border:`1px solid ${C.border}`, borderRadius:6, color:C.text, fontFamily:"var(--font-ui)", fontSize:12, padding:"6px 10px", outline:"none", marginBottom:8, boxSizing:"border-box" }} />
       <div style={{ display:"flex", flexWrap:"wrap", gap:5, maxHeight:180, overflowY:"auto" }}>
         {visible.map(g => {
           const sel  = value.includes(g);
           const full = !sel && value.length >= MAX_GENRES;
           return (
             <button key={g} onClick={() => toggle(g)} disabled={full}
-              style={{ background:sel?genreColor(g)+"33":"transparent", border:`1px solid ${sel?genreColor(g):C.border}`, borderRadius:20, color:sel?genreColor(g):full?C.dimmer:C.dim, fontFamily:"monospace", fontSize:11, padding:"3px 10px", cursor:full?"not-allowed":"pointer", transition:"all 0.15s" }}>
+              style={{ background:sel?genreColor(g)+"33":"transparent", border:`1px solid ${sel?genreColor(g):C.border}`, borderRadius:20, color:sel?genreColor(g):full?C.dimmer:C.dim, fontFamily:"var(--font-ui)", fontSize:11, padding:"3px 10px", cursor:full?"not-allowed":"pointer", transition:"all 0.15s" }}>
               {g}
             </button>
           );
         })}
-        {visible.length === 0 && <span style={{ fontFamily:"monospace", fontSize:11, color:C.dimmer }}>No genres match</span>}
+        {visible.length === 0 && <span style={{ fontFamily:"var(--font-ui)", fontSize:11, color:C.dimmer }}>No genres match</span>}
       </div>
       {value.length > 0 && (
-        <div style={{ marginTop:6, fontFamily:"monospace", fontSize:11, color:C.dimmer }}>{value.length}/{MAX_GENRES} selected: {value.join(", ")}</div>
+        <div style={{ marginTop:6, fontFamily:"var(--font-ui)", fontSize:11, color:C.dimmer }}>{value.length}/{MAX_GENRES} selected: {value.join(", ")}</div>
       )}
     </div>
   );
@@ -263,18 +273,18 @@ export function TwPicker({ value, onChange }) {
   return (
     <div>
       <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search trigger warnings…"
-        style={{ width:"100%", background:C.bg, border:`1px solid #c0404055`, borderRadius:6, color:C.text, fontFamily:"monospace", fontSize:12, padding:"6px 10px", outline:"none", marginBottom:8, boxSizing:"border-box" }} />
+        style={{ width:"100%", background:C.bg, border:`1px solid #c0404055`, borderRadius:6, color:C.text, fontFamily:"var(--font-ui)", fontSize:12, padding:"6px 10px", outline:"none", marginBottom:8, boxSizing:"border-box" }} />
       <div style={{ display:"flex", flexWrap:"wrap", gap:5, maxHeight:150, overflowY:"auto" }}>
         {visible.map(t => {
           const sel = value.includes(t);
           return (
             <button key={t} onClick={() => toggle(t)}
-              style={{ background:sel?"#c0404033":"transparent", border:`1px solid ${sel?"#c04040":C.border}`, borderRadius:20, color:sel?"#e06060":C.dim, fontFamily:"monospace", fontSize:11, padding:"3px 10px", cursor:"pointer", transition:"all 0.15s" }}>
+              style={{ background:sel?"#c0404033":"transparent", border:`1px solid ${sel?"#c04040":C.border}`, borderRadius:20, color:sel?"#e06060":C.dim, fontFamily:"var(--font-ui)", fontSize:11, padding:"3px 10px", cursor:"pointer", transition:"all 0.15s" }}>
               {t}
             </button>
           );
         })}
-        {visible.length === 0 && <span style={{ fontFamily:"monospace", fontSize:11, color:C.dimmer }}>No warnings match</span>}
+        {visible.length === 0 && <span style={{ fontFamily:"var(--font-ui)", fontSize:11, color:C.dimmer }}>No warnings match</span>}
       </div>
     </div>
   );

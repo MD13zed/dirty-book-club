@@ -1,0 +1,58 @@
+/* Global styles. Colours come from the active theme via --c-* variables (see applyThemeVars in theme.js). */
+:root {
+  --font-ui: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Playfair Display", Georgia, serif;
+  --font-body: "EB Garamond", Georgia, serif;
+  --c-bg: #0d0a14; --c-accent: #b08af0; --c-accent2: #7a54c8; --c-border: #2e2448; --c-card: #1a1228; --c-text: #e8daf8;
+}
+
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+html, body, #root { min-height: 100%; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  background: var(--c-bg); color: var(--c-text); font-family: var(--font-body);
+  padding-bottom: env(safe-area-inset-bottom);
+  -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+}
+button, input, select, textarea { font: inherit; }
+button { cursor: pointer; }
+img { max-width: 100%; }
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: var(--c-bg); }
+::-webkit-scrollbar-thumb { background: var(--c-border); border-radius: 4px; }
+
+/* Keyboard focus: visible for keyboard users, invisible for mouse/touch */
+:focus { outline: none; }
+:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 2px; border-radius: 3px; }
+[role="dialog"]:focus { outline: none; }
+
+/* Skip link */
+.skip-link { position: absolute; left: 8px; top: -48px; z-index: 1000; background: var(--c-accent); color: var(--c-bg); padding: 8px 14px; border-radius: 4px; font-family: var(--font-ui); font-size: 13px; font-weight: 600; text-decoration: none; }
+.skip-link:focus { top: 8px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Shared building blocks */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-family: var(--font-ui); font-size: 13px; font-weight: 500; border-radius: 6px; padding: 8px 14px; border: 1px solid transparent; transition: background .15s, border-color .15s, opacity .15s, transform .1s; }
+.btn:active { transform: translateY(1px); }
+.btn[disabled] { opacity: .55; cursor: not-allowed; }
+.btn-primary { background: linear-gradient(135deg, var(--c-accent), var(--c-accent2)); color: var(--c-bg); font-weight: 600; }
+.btn-ghost { background: transparent; color: var(--c-dim); border-color: var(--c-border); }
+.btn-ghost:hover:not([disabled]) { border-color: var(--c-accent2); color: var(--c-accent); }
+.btn-danger { background: #5a1a30; color: #ffb3cc; border-color: #a33; }
+
+/* Loading placeholders */
+@keyframes shimmer { 0% { background-position: -400px 0; } 100% { background-position: 400px 0; } }
+.skeleton { background: linear-gradient(90deg, var(--c-card) 25%, var(--c-card2, var(--c-card)) 37%, var(--c-card) 63%); background-size: 800px 100%; animation: shimmer 1.4s infinite linear; border-radius: 4px; }
+
+@keyframes fadein { from { opacity: 0; transform: translate(-50%, 6px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@keyframes pop { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.pop-in { animation: pop .2s ease; }
+
+/* Spoilers in reviews */
+.spoiler { background: var(--c-dim); color: transparent; border-radius: 3px; padding: 0 3px; cursor: pointer; border: none; font: inherit; transition: background .15s, color .15s; }
+.spoiler[aria-pressed="true"] { background: color-mix(in srgb, var(--c-dim) 25%, transparent); color: inherit; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+}

@@ -58,6 +58,7 @@ export const api = {
   // Members
   getMembers:  ()         => req("GET",    "/members"),
   getMember:   (id)       => req("GET",    `/members/${id}`),
+  getStats:    ()         => req("GET",    "/stats"),
   updateMe:    (data)     => req("PATCH",  "/members/me", data),
 
   // Reading now
@@ -76,7 +77,7 @@ export const api = {
   toggleAdmin:       (id, v)      => req("PATCH",  `/admin/members/${id}/admin`, { is_admin: v }),
   adminDeleteMember: (id)         => req("DELETE", `/admin/members/${id}`),
   adminDeleteBook:   (id)         => req("DELETE", `/admin/books/${id}`),
-  setBookOfTheMonth: (book_id, month, announce = true) => req("POST", "/admin/botm", { book_id, month, announce }),
+  setBookOfTheMonth: (book_id, month, announce = true, extras = {}) => req("POST", "/admin/botm", { book_id, month, announce, ...extras }),
   postTbrPoll:       (book_ids, duration_hours) => req("POST", "/admin/tbr-poll", { book_ids, duration_hours }),
 
   // Book search (proxied through our backend so clients never hit Open Library directly)

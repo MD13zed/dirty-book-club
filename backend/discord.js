@@ -1,5 +1,5 @@
 const https = require("https");
-const { md } = require("./text");
+const { md, clipKeepSpoilers } = require("./text");
 
 const WEBHOOK_ANNOUNCEMENTS = process.env.DISCORD_WEBHOOK_ANNOUNCEMENTS;
 const WEBHOOK_BOTM          = process.env.DISCORD_WEBHOOK_BOTM;
@@ -125,9 +125,7 @@ async function notifyBookAdded({ title, author, series, genres, cover_url, added
 // ── Notify: review left ───────────────────────────────────────────────────────
 async function notifyReviewLeft({ book_title, member_name, rating, notes }) {
   const stars   = rating ? "⭐".repeat(rating) : "No rating";
-  const preview = notes?.trim()
-    ? (notes.length > 200 ? notes.slice(0, 197) + "…" : notes)
-    : "*No notes left*";
+  const preview = notes?.trim() ? clipKeepSpoilers(notes, 200) : "*No notes left*";
   return postWebhook(WEBHOOK_ANNOUNCEMENTS, {
     embeds: [{
       title:       `✍️ New Review`,
@@ -162,7 +160,7 @@ async function notifyDnf({ book_title, member_name, reason, reasonOnly = false }
 
 // ── Announce: book of the month + create thread ───────────────────────────────
 // Returns { ok, thread, error } so the admin page can show what really happened.
-async function announceBookOfTheMonth({ title, author, series, genres, cover_url, month }) {
+async function announceBookOfTheMonth({ title, author, series, genres, cover_url, month, due_date, questions }) {
   if (!BOT_TOKEN) { console.warn("DISCORD_BOT_TOKEN not set"); return { ok: false, thread: false, error: "DISCORD_BOT_TOKEN is not set" }; }
 
   const genreStr   = genres?.length ? genres.join(", ") : "Untagged";
@@ -175,7 +173,11 @@ async function announceBookOfTheMonth({ title, author, series, genres, cover_url
       title:       `📔 Book of the Month — ${month}`,
       description: `**${md(title)}**${seriesStr}\nby *${md(author || "Unknown")}*`,
       color:       0xa060d0,
-      fields: [{ name: "Genres", value: clip(genreStr, 1024), inline: true }],
+      fields: [
+        { name: "Genres", value: clip(genreStr, 1024), inline: true },
+        // <t:…:D> is rendered by Discord in each reader's own language/timezone
+        ...(due_date ? [{ name: "Finish by", value: `<t:${Math.floor(Date.parse(`${due_date}T12:00:00Z`) / 1000)}:D>`, inline: true }] : []),
+      ],
       thumbnail: cover_url ? { url: cover_url } : undefined,
       footer:    { text: "Happy reading, DBC! 🔥" },
       timestamp: new Date().toISOString(),
@@ -195,6 +197,15 @@ async function announceBookOfTheMonth({ title, author, series, genres, cover_url
     });
     thread = t.status < 300;
     if (!thread) console.error("Thread creation failed:", t.status, JSON.stringify(t.data));
+
+    // A thread started from a message has the same id as that message — drop the discussion
+    // questions in as its first post.
+    const qs = String(questions || "").split("\n").map(q => q.trim()).filter(Boolean);
+    if (thread && qs.length) {
+      const body = clip(`**💬 Discussion questions**\n` + qs.map((q, i) => `${i + 1}. ${q}`).join("\n"), 1900);
+      const p = await discordRequest("POST", `/channels/${msg.id}/messages`, { content: body, allowed_mentions: { parse: [] } });
+      if (p.status >= 300) console.error("Posting discussion questions failed:", p.status, JSON.stringify(p.data));
+    }
   } catch (e) {
     console.error("Thread creation failed:", e.message);
   }

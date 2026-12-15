@@ -4,7 +4,7 @@ const cronAuth = require("../middleware/cronAuth");
 const cronOnce = require("../middleware/cronOnce");
 const pool    = require("../db/pool");
 const { rolePing } = require("../config");
-const { md } = require("../text");
+const { md, clipKeepSpoilers } = require("../text");
 const { clubMonthStart, clubToday, CLUB_TIMEZONE } = require("../clubtime");
 const { monthValue } = require("../botmMonth");
 
@@ -184,7 +184,7 @@ const truncate = (str, max = 4000) => str.length > max ? str.slice(0, max) + "\n
         const who   = md(r.display_name || r.username);
         const stars = "⭐".repeat(r.rating);
         let line    = `**${md(r.title)}** — ${stars} by ${who}`;
-        if (r.notes) line += `\n*"${r.notes.slice(0, 100)}${r.notes.length > 100 ? "…" : ""}"*`;
+        if (r.notes) line += `\n*"${clipKeepSpoilers(r.notes, 100)}"*`;
         return line;
       }).join("\n\n")),
       color: color.pink,

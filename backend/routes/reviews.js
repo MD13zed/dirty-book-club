@@ -33,7 +33,7 @@ router.get("/", auth, async (req, res) => {
 
 // POST /api/reviews — upsert a review
 router.post("/", auth, async (req, res) => {
-  const { book_id, rating = 0, notes = "" } = req.body || {};
+  const { book_id, rating = 0, notes = "", silent = false } = req.body || {};
   if (!isUuid(book_id)) return res.status(400).json({ error: "book_id required" });
 
   const stars = Number(rating);
@@ -43,6 +43,13 @@ router.post("/", auth, async (req, res) => {
   if (notes.length > 5000) return res.status(400).json({ error: "Notes are too long (max 5000 characters)" });
 
   try {
+    // Is this the first time this member says anything about the book? Only then is it worth a
+    // Discord post — editing a typo or tweaking the stars must not re-announce the review.
+    const { rows: [prev] } = await pool.query(
+      "SELECT rating, notes FROM reviews WHERE book_id = $1 AND member_id = $2", [book_id, req.user.id]
+    );
+    const hadContent = !!prev && (prev.rating > 0 || (prev.notes || "").trim() !== "");
+
     await pool.query(
       `INSERT INTO reviews (id, book_id, member_id, rating, notes)
        VALUES ($1, $2, $3, $4, $5)
@@ -61,14 +68,17 @@ router.post("/", auth, async (req, res) => {
     );
 
     // Discord notification — a failure here must not turn a saved review into an error
-    try {
-      await notifyReviewLeft({
-        book_title:  r.book_title,
-        member_name: r.member_name,
-        rating:      r.rating,
-        notes:       r.notes,
-      });
-    } catch (e) { console.error("Discord notification failed:", e.message); }
+    const worthAnnouncing = stars > 0 || notes.trim() !== "";
+    if (!hadContent && worthAnnouncing && silent !== true) {
+      try {
+        await notifyReviewLeft({
+          book_title:  r.book_title,
+          member_name: r.member_name,
+          rating:      r.rating,
+          notes:       r.notes,
+        });
+      } catch (e) { console.error("Discord notification failed:", e.message); }
+    }
 
     res.status(201).json(r);
   } catch (e) { fail(res, e); }

@@ -1,4 +1,5 @@
 import { Component } from "react";
+import { BookX } from "lucide-react";
 
 export default class ErrorBoundary extends Component {
   constructor(props) {
@@ -19,7 +20,7 @@ export default class ErrorBoundary extends Component {
       return (
         <div style={{ minHeight: "60vh", display: "flex", alignItems: "center", justifyContent: "center", padding: 40 }}>
           <div style={{ textAlign: "center", maxWidth: 400 }}>
-            <div style={{ fontSize: 48, marginBottom: 16 }}>📚</div>
+            <div style={{ marginBottom: 16, color: "#b08af0", display: "flex", justifyContent: "center" }} aria-hidden="true"><BookX size={48} /></div>
             <div style={{ fontFamily: "'Playfair Display',serif", fontSize: 22, color: "#b08af0", marginBottom: 8 }}>
               Something went wrong
             </div>
@@ -28,7 +29,7 @@ export default class ErrorBoundary extends Component {
             </div>
             <button
               onClick={() => this.setState({ error: null })}
-              style={{ background: "transparent", border: "1px solid #b08af0", borderRadius: 4, color: "#b08af0", fontFamily: "monospace", fontSize: 13, padding: "8px 20px", cursor: "pointer" }}>
+              style={{ background: "transparent", border: "1px solid #b08af0", borderRadius: 4, color: "#b08af0", fontFamily:"var(--font-ui)", fontSize: 13, padding: "8px 20px", cursor: "pointer" }}>
               Try again
             </button>
           </div>
