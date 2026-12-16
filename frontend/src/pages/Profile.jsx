@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useTheme, useAuth } from "../App";
 import { api, coverSrc } from "../api";
-import { StarRating, Avatar, ProgressBar, STATUS_LABELS, STATUS_COLORS } from "../components/ui";
+import { StarRating, Avatar, ProgressBar, StatusLabel, STATUS_COLORS } from "../components/ui";
 import { THEMES } from "../theme";
 import { Target } from "lucide-react";
 import useIsMobile from "../hooks/useIsMobile";
@@ -29,7 +29,7 @@ function DnfCard({ p, C, isMobile }) {
       <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center" }}>
         <div style={{ fontFamily:"'Playfair Display',serif", fontSize: isMobile ? 13 : 14, color:C.text, flex:1, minWidth:0, marginRight:8, whiteSpace:"nowrap", overflow:"hidden", textOverflow:"ellipsis" }}>{p.book_title}</div>
         <div style={{ display:"flex", alignItems:"center", gap:6, flexShrink:0 }}>
-          <span style={{ fontFamily:"var(--font-ui)", fontSize:10, color:STATUS_COLORS[p.status], background:STATUS_COLORS[p.status]+"22", padding:"2px 6px", borderRadius:10 }}>{STATUS_LABELS[p.status]}</span>
+          <span style={{ fontFamily:"var(--font-ui)", fontSize:10, color:STATUS_COLORS[p.status], background:STATUS_COLORS[p.status]+"22", padding:"2px 6px", borderRadius:10 }}><StatusLabel status={p.status} size={11} /></span>
           {isDnf && p.dnf_reason && (
             <span style={{ fontFamily:"var(--font-ui)", fontSize:10, color:"#c06060", opacity:0.7 }}>{open ? "▲" : "▼"}</span>
           )}
@@ -43,7 +43,7 @@ function DnfCard({ p, C, isMobile }) {
       )}
       {isDnf && p.dnf_reason && open && (
         <div style={{ fontFamily:"'EB Garamond',serif", fontSize:14, color:"#c06060", fontStyle:"italic", marginTop:8, paddingTop:8, borderTop:"1px solid #90404033", lineHeight:1.5 }}>
-          💀 "{p.dnf_reason}"
+          “{p.dnf_reason}”
         </div>
       )}
       {isDnf && !p.dnf_reason && (

@@ -1,6 +1,7 @@
 import { useState, useRef } from "react";
+import { FolderOpen, Image as ImageIcon, PartyPopper } from "lucide-react";
 import { api } from "../api";
-import { parseGoodreadsCSV, fetchCoverByISBN } from "../lib/goodreads";
+import { parseGoodreadsCSV, fetchCoversByISBN } from "../lib/goodreads";
 import useModalA11y from "../hooks/useModalA11y";
 
 // Import a Goodreads export: upload → preview → import (covers looked up, saved in batches of 100).
@@ -65,21 +66,17 @@ export default function CsvImportModal({ C, onClose, onImported, existingBooks }
     setProgress({ done: 0, total: toImport.length, current: "" });
     setStage("importing");
 
-    // Step 1 — look up covers, four at a time (these go to Open Library, not to our server)
+    // Step 1 — look up covers: our server asks Open Library for 25 ISBNs at a time, so it also
+    // works on mobile networks that block Open Library directly
     const prepared = toImport.map(b => ({ ...b }));
-    let next = 0, finished = 0;
-    const worker = async () => {
-      while (next < prepared.length) {
-        const book = prepared[next++];
-        setProgress(p => ({ ...p, current: book.title }));
-        if (!book.cover_url && book.isbn) {
-          try { book.cover_url = await fetchCoverByISBN(book.isbn); } catch { /* no cover is fine */ }
-        }
-        finished++;
-        setProgress(p => ({ ...p, done: finished }));
-      }
-    };
-    await Promise.all(Array.from({ length: 4 }, worker));
+    const isbns = [...new Set(prepared.filter(b => !b.cover_url && b.isbn).map(b => b.isbn))];
+    setProgress(p => ({ ...p, current: isbns.length ? "Looking up covers…" : "" }));
+    const covers = {};
+    for (let i = 0; i < isbns.length; i += 25) {
+      Object.assign(covers, await fetchCoversByISBN(isbns.slice(i, i + 25)));
+      setProgress(p => ({ ...p, done: Math.min(prepared.length, Math.round(((i + 25) / isbns.length) * prepared.length)) }));
+    }
+    prepared.forEach(b => { if (!b.cover_url && covers[b.isbn]) b.cover_url = covers[b.isbn]; });
 
     // Step 2 — save in batches: one request per 100 books instead of one per book,
     // so big libraries don't run into the request limit. The server skips books
@@ -129,7 +126,7 @@ export default function CsvImportModal({ C, onClose, onImported, existingBooks }
           <div>
             <div style={{ border:`2px dashed ${C.border}`, borderRadius:6, padding:40, textAlign:"center", cursor:"pointer" }}
               onClick={() => fileRef.current?.click()}>
-              <div style={{ fontSize:32, marginBottom:10 }}>📂</div>
+              <div style={{ marginBottom:10, display:"flex", justifyContent:"center", color:C.accent2 }} aria-hidden="true"><FolderOpen size={34} /></div>
               <div style={{ fontFamily:"'Playfair Display',serif", fontSize:16, color:C.text }}>Drop your CSV here or click to browse</div>
               <div style={{ fontFamily:"var(--font-ui)", fontSize:11, color:C.dimmer, marginTop:6 }}>goodreads_library_export.csv</div>
               <input ref={fileRef} type="file" accept=".csv" onChange={handleFile} style={{ display:"none" }} />
@@ -169,7 +166,7 @@ export default function CsvImportModal({ C, onClose, onImported, existingBooks }
                       {book.author}{book.total_pages ? ` · ${book.total_pages}pp` : ""}{book.date_read ? ` · ${book.date_read.slice(0,4)}` : ""}
                     </div>
                   </div>
-                  {book.isbn && <div style={{ fontFamily:"var(--font-ui)", fontSize:10, color:C.accent2, flexShrink:0 }}>📷</div>}
+                  {book.isbn && <div style={{ fontFamily:"var(--font-ui)", fontSize:10, color:C.accent2, flexShrink:0 }} title="Has an ISBN — a cover will be looked up"><ImageIcon size={13} aria-label="Cover will be looked up" /></div>}
                 </div>
               ))}
             </div>
@@ -201,7 +198,7 @@ export default function CsvImportModal({ C, onClose, onImported, existingBooks }
         {/* Done stage */}
         {stage === "done" && (
           <div style={{ textAlign:"center", padding:"20px 0" }}>
-            <div style={{ fontSize:40, marginBottom:12 }}>🎉</div>
+            <div style={{ marginBottom:12, display:"flex", justifyContent:"center", color:C.accent }} aria-hidden="true"><PartyPopper size={40} /></div>
             <div style={{ fontFamily:"'Playfair Display',serif", fontSize:18, color:C.accent }}>Import complete!</div>
             <div style={{ fontFamily:"'EB Garamond',serif", fontSize:14, color:C.dim, marginTop:8 }}>
               {result.added} book{result.added!==1?"s":""} added to the library.

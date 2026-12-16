@@ -1,3 +1,5 @@
+import { api } from "../api";
+
 // Reads a Goodreads library export (CSV text) and returns the books on the "read" shelf.
 export function parseGoodreadsCSV(text) {
   const lines = text.split(/\r?\n/).filter(Boolean);
@@ -77,17 +79,16 @@ export function parseGoodreadsCSV(text) {
   return books;
 }
 
-// Looks up a cover through Open Library's Books API (JSON) using the ISBN from the export.
-export async function fetchCoverByISBN(isbn) {
-  if (!isbn) return "";
-  try {
-    const res  = await fetch(`https://openlibrary.org/api/books?bibkeys=ISBN:${isbn}&format=json&jscmd=data`);
-    const data = await res.json();
-    const book = data[`ISBN:${isbn}`];
-    if (!book) return "";
-    // cover.medium is most reliable; fall back to large then small
-    return book.cover?.medium || book.cover?.large || book.cover?.small || "";
-  } catch {
-    return "";
+// Finds covers for a list of ISBNs through OUR server (never straight from the browser — some mobile
+// networks block Open Library). 25 ISBNs per request. Returns { isbn: coverUrl }; missing = no cover.
+export async function fetchCoversByISBN(isbns) {
+  const unique = [...new Set(isbns.filter(Boolean))];
+  const covers = {};
+  for (let i = 0; i < unique.length; i += 25) {
+    try {
+      const r = await api.getCoversByISBN(unique.slice(i, i + 25));
+      Object.assign(covers, r.covers || {});
+    } catch { /* no covers for this batch is fine — the import carries on */ }
   }
+  return covers;
 }

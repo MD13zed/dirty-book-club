@@ -5,6 +5,18 @@ import { Avatar } from "../components/ui";
 import useIsMobile from "../hooks/useIsMobile";
 import ConfirmDialog from "../components/ConfirmDialog";
 import { ErrorState } from "../components/StateMessage";
+import { CheckCircle2, AlertTriangle, XCircle } from "lucide-react";
+
+// One-line result message with an icon and a colour that matches its type.
+const STATUS_STYLE = { ok:["#60a080", CheckCircle2], warn:["#d09040", AlertTriangle], error:["#c05070", XCircle] };
+function StatusLine({ status, dim }) {
+  const [color, Icon] = STATUS_STYLE[status.type] || [dim, null];
+  return (
+    <div role={status.type === "error" ? "alert" : "status"} style={{ fontFamily:"var(--font-ui)", fontSize:12, color, display:"flex", alignItems:"flex-start", gap:6 }}>
+      {Icon && <Icon size={14} aria-hidden="true" style={{ flexShrink:0, marginTop:1 }} />}<span>{status.text}</span>
+    </div>
+  );
+}
 
 export default function Admin() {
   const { C } = useTheme();
@@ -20,12 +32,12 @@ export default function Admin() {
   const [botmMonthIdx,      setBotmMonthIdx]       = useState(new Date().getMonth());
   const [botmYear,          setBotmYear]           = useState(new Date().getFullYear());
   const botmMonth = `${MONTH_NAMES[botmMonthIdx]} ${botmYear}`;   // always "October 2026" — what the server and digest expect
-  const [botmStatus,        setBotmStatus]         = useState("");
+  const [botmStatus,        setBotmStatus]         = useState(null);   // { type: "info"|"ok"|"warn"|"error", text }
   const [announceToDiscord, setAnnounceToDiscord]  = useState(true);
 
   const [pollSelected,  setPollSelected]  = useState([]);
   const [pollDuration,  setPollDuration]  = useState(48);
-  const [pollStatus,    setPollStatus]    = useState("");
+  const [pollStatus,    setPollStatus]    = useState(null);
 
   const [botmDue, setBotmDue] = useState("");
   const [botmQuestions, setBotmQuestions] = useState("");
@@ -61,27 +73,27 @@ export default function Admin() {
   };
 
   const announceBotm = async () => {
-    if (!botmBookId) { setBotmStatus("Please select a book."); return; }
+    if (!botmBookId) { setBotmStatus({ type:"warn", text:"Please select a book." }); return; }
     try {
-      setBotmStatus(announceToDiscord ? "Announcing..." : "Saving...");
+      setBotmStatus({ type:"info", text: announceToDiscord ? "Announcing…" : "Saving…" });
       const r = await api.setBookOfTheMonth(botmBookId, botmMonth.trim(), announceToDiscord, { due_date: botmDue || null, questions: botmQuestions });
-      if (!announceToDiscord)    setBotmStatus("✅ Saved!");
-      else if (!r?.announced)    setBotmStatus("⚠ Saved, but the Discord announcement failed" + (r?.warning ? ": " + r.warning : "") + ". Nothing was posted.");
-      else if (!r?.thread)       setBotmStatus("⚠ Announced in Discord, but the discussion thread couldn't be created.");
-      else                       setBotmStatus("✅ Announced and thread created in Discord!");
+      if (!announceToDiscord)    setBotmStatus({ type:"ok", text:"Saved." });
+      else if (!r?.announced)    setBotmStatus({ type:"warn", text:"Saved, but the Discord announcement failed" + (r?.warning ? ": " + r.warning : "") + ". Nothing was posted." });
+      else if (!r?.thread)       setBotmStatus({ type:"warn", text:"Announced in Discord, but the discussion thread couldn't be created." });
+      else                       setBotmStatus({ type:"ok", text:"Announced and thread created in Discord." });
       setBotmBookId(""); setBotmDue(""); setBotmQuestions("");
       api.getBooks().then(setBooks);
-    } catch (e) { setBotmStatus("❌ Error: " + e.message); }
+    } catch (e) { setBotmStatus({ type:"error", text:"Error: " + e.message }); }
   };
 
   const postPoll = async () => {
-    if (pollSelected.length < 2) { setPollStatus("Select at least 2 books."); return; }
+    if (pollSelected.length < 2) { setPollStatus({ type:"warn", text:"Select at least 2 books." }); return; }
     try {
-      setPollStatus("Posting poll...");
+      setPollStatus({ type:"info", text:"Posting poll…" });
       await api.postTbrPoll(pollSelected, pollDuration);
-      setPollStatus("✅ Poll posted to Discord!");
+      setPollStatus({ type:"ok", text:"Poll posted to Discord." });
       setPollSelected([]);
-    } catch (e) { setPollStatus("❌ Error: " + e.message); }
+    } catch (e) { setPollStatus({ type:"error", text:"Error: " + e.message }); }
   };
 
   const togglePollBook = (id) => {
@@ -125,7 +137,7 @@ export default function Admin() {
         <button style={tabStyle("stats")}    onClick={()=>setTab("stats")}>Stats</button>
         <button style={tabStyle("members")}  onClick={()=>setTab("members")}>{isMobile ? `Members` : `Members (${members.length})`}</button>
         <button style={tabStyle("activity")} onClick={()=>setTab("activity")}>Activity</button>
-        <button style={tabStyle("botm")}     onClick={()=>setTab("botm")}>{isMobile ? "📔 BOTM" : "📔 Book of the Month"}</button>
+        <button style={tabStyle("botm")}     onClick={()=>setTab("botm")}>{isMobile ? "BOTM" : "Book of the Month"}</button>
         <button style={tabStyle("noms")}     onClick={()=>setTab("noms")}>{isMobile ? `Noms` : `Nominations (${noms.length})`}</button>
       </div>
 
@@ -287,7 +299,7 @@ export default function Admin() {
                 style={{ background:"linear-gradient(90deg,#b8860b,#d4af37)", border:"none", borderRadius:4, color:"#1a1000", fontFamily:"var(--font-ui)", fontSize:13, fontWeight:700, padding:"12px 24px", cursor:"pointer", letterSpacing:1 }}>
                 {announceToDiscord ? "ANNOUNCE & CREATE THREAD" : "SAVE BOOK OF THE MONTH"}
               </button>
-              {botmStatus && <div style={{ fontFamily:"var(--font-ui)", fontSize:12, color:botmStatus.startsWith("✅")?"#60a080":botmStatus.startsWith("❌")?"#c05070":botmStatus.startsWith("⚠")?"#d09040":C.dimmer }}>{botmStatus}</div>}
+              {botmStatus && <StatusLine status={botmStatus} dim={C.dimmer} />}
             </div>
           </div>
           <div style={{ background:C.card, border:`1px solid ${C.border}`, borderRadius:6, padding:"18px 20px" }}>
@@ -341,7 +353,7 @@ export default function Admin() {
               style={{ background:`linear-gradient(135deg,${C.accent},${C.accent2})`, border:"none", borderRadius:4, color:C.bg, fontFamily:"var(--font-ui)", fontSize:13, fontWeight:700, padding:"10px 20px", cursor:"pointer" }}>
               Post Poll to Discord
             </button>
-            {pollStatus && <div style={{ marginTop:10, fontFamily:"var(--font-ui)", fontSize:12, color:pollStatus.startsWith("✅")?"#60a080":pollStatus.startsWith("❌")?"#c05070":C.dimmer }}>{pollStatus}</div>}
+            {pollStatus && <div style={{ marginTop:10 }}><StatusLine status={pollStatus} dim={C.dimmer} /></div>}
           </div>
 
           <div style={{ background:C.card, border:`1px solid ${C.border}`, borderRadius:6, padding:"18px 20px" }}>

@@ -3,7 +3,7 @@ import { useTheme } from "../App";
 import { StarRating, Avatar, genreColor, ProgressBar, STATUS_COLORS } from "./ui";
 import { coverSrc } from "../api";
 import { clickable } from "../lib/a11y";
-import { Flame, Vote, BookMarked } from "lucide-react";
+import { Flame, Vote, BookMarked, AlertTriangle, BookOpen, CheckCircle2, Skull } from "lucide-react";
 
 function fmtDate(d) {
   if (!d) return null;
@@ -104,13 +104,13 @@ export default function BookCard({ book, reviews = [], myProgress, currentUser, 
               // Dismissed — show a subtle "TW" hint they can tap to restore
               <button onClick={undismissTw}
                 style={{ background:"transparent", border:"none", color:"#c0404066", fontFamily:"var(--font-ui)", fontSize:10, padding:"0", cursor:"pointer" }}>
-                ⚠ TW dismissed — show again
+                <AlertTriangle size={10} aria-hidden="true" style={{ verticalAlign:"-1px" }} /> TW dismissed — show again
               </button>
             ) : (
               <>
                 <button onClick={e => { e.stopPropagation(); setShowTw(v => !v); }}
                   style={{ background:"transparent", border:"1px solid #c0404055", borderRadius:20, color:"#c04040", fontFamily:"var(--font-ui)", fontSize:10, padding:"2px 7px", cursor:"pointer" }}>
-                  ⚠ {showTw ? "hide" : "show"} TW ({tws.length})
+                  <AlertTriangle size={10} aria-hidden="true" style={{ verticalAlign:"-1px" }} /> {showTw ? "hide" : "show"} TW ({tws.length})
                 </button>
                 {showTw && (
                   <div style={{ marginTop:4 }}>
@@ -157,7 +157,7 @@ export default function BookCard({ book, reviews = [], myProgress, currentUser, 
             {myProgress.status === "reading" && (
               <>
                 <span style={{ fontFamily:"var(--font-ui)", fontSize:10, color:STATUS_COLORS["reading"] }}>
-                  📖 {myProgress.current_page && myProgress.total_pages
+                  <BookOpen size={11} aria-hidden="true" style={{ verticalAlign:"-2px" }} /> {myProgress.current_page && myProgress.total_pages
                     ? `p.${myProgress.current_page} of ${myProgress.total_pages} · ${Math.round((myProgress.current_page/myProgress.total_pages)*100)}%`
                     : myProgress.current_page ? `p.${myProgress.current_page}` : "Reading"}
                 </span>
@@ -168,13 +168,13 @@ export default function BookCard({ book, reviews = [], myProgress, currentUser, 
             )}
             {myProgress.status === "finished" && (
               <>
-                <span style={{ fontFamily:"var(--font-ui)", fontSize:10, color:STATUS_COLORS["finished"] }}>✅ Finished{fmtDate(myProgress.finished_at) ? ` · ${fmtDate(myProgress.finished_at)}` : ""}</span>
+                <span style={{ fontFamily:"var(--font-ui)", fontSize:10, color:STATUS_COLORS["finished"] }}><CheckCircle2 size={11} aria-hidden="true" style={{ verticalAlign:"-2px" }} /> Finished{fmtDate(myProgress.finished_at) ? ` · ${fmtDate(myProgress.finished_at)}` : ""}</span>
                 <ProgressBar current={1} total={1} color={STATUS_COLORS["finished"]} />
               </>
             )}
             {myProgress.status === "dnf" && (
               <span style={{ fontFamily:"var(--font-ui)", fontSize:10, color:STATUS_COLORS["dnf"] }}>
-                💀 DNF{myProgress.current_page && myProgress.total_pages ? ` · ${Math.round((myProgress.current_page/myProgress.total_pages)*100)}%` : ""}
+                <Skull size={11} aria-hidden="true" style={{ verticalAlign:"-2px" }} /> DNF{myProgress.current_page && myProgress.total_pages ? ` · ${Math.round((myProgress.current_page/myProgress.total_pages)*100)}%` : ""}
               </span>
             )}
           </div>

@@ -4,6 +4,23 @@ All notable changes to The Spicy Shelf are documented here.
 
 ---
 
+## [3.10.2] — 2026-12-16
+
+> No migration. No new packages. Backend and frontend only.
+
+### Security
+- **Book search now requires login.** `GET /api/booksearch` was open to anyone on the internet, which made the server a free search proxy that also spent our Google Books quota. (The cover-image route stays open on purpose, because `<img>` tags can't send a login header; it is host-locked and size-limited.)
+
+### Fixed
+- **`/dialed leaderboard` pinged people.** The on-demand board mentions yesterday's winner and today's leader; the reply had no `allowed_mentions`, so each run pinged them. It now shows names only, like `/krillion leaderboard` and the scheduled posts.
+- **Best-score race.** "Only a higher score replaces today's" was checked with a separate SELECT before the write; two near-simultaneous entries could let a lower score win. The rule is now enforced inside the database write itself for both Dialed and Krillion.
+- **Goodreads import covers on blocked networks.** The browser used to ask Open Library directly (blocked on some mobile carriers, so no covers). Covers are now looked up by our server, 25 ISBNs per request, so imports also use far fewer requests.
+
+### Changed
+- Reading-status labels (Want to read / Reading / Finished / DNF), trigger-warning markers, the DNF section, the date-picker, the import dialog and Admin result messages now use lucide icons instead of emoji. Admin messages are typed (ok / warning / error) instead of being recognised by their first emoji.
+
+---
+
 ## [3.10.1] — 2026-12-15
 
 ### Added

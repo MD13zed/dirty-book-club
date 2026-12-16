@@ -325,7 +325,8 @@ async function handleDialedScore(res, options, discordId, guildId) {
     `INSERT INTO dialed_scores (id, member_id, score, play_date)
      VALUES ($1,$2,$3,$4::date)
      ON CONFLICT (member_id, play_date) DO UPDATE SET
-       score=EXCLUDED.score, submitted_at=CURRENT_TIMESTAMP`,
+       score=EXCLUDED.score, submitted_at=CURRENT_TIMESTAMP
+     WHERE dialed_scores.score < EXCLUDED.score`,
     [uuidv4(), memberId, score, playDate]
   );
 
@@ -344,7 +345,8 @@ async function handleDialedScore(res, options, discordId, guildId) {
 // the live leaderboard message, mentions and all.
 async function handleDialedLeaderboard(res) {
   const content = await dialed.getLeaderboardSnapshot();
-  return res.json({ type: 4, data: { content } });
+  // The board mentions yesterday's winner and today's leader (<@id>) — render them as names, never ping them
+  return res.json({ type: 4, data: { content, allowed_mentions: { parse: [] } } });
 }
 
 // `/dialed` router — dispatches to the `score` or `leaderboard` subcommand
@@ -396,7 +398,8 @@ async function handleKrillionScore(res, options, discordId) {
     `INSERT INTO krillion_scores (id, member_id, score, dive_number, play_date)
      VALUES ($1,$2,$3,$4,$5::date)
      ON CONFLICT (member_id, play_date) DO UPDATE SET
-       score=EXCLUDED.score, dive_number=EXCLUDED.dive_number, submitted_at=CURRENT_TIMESTAMP`,
+       score=EXCLUDED.score, dive_number=EXCLUDED.dive_number, submitted_at=CURRENT_TIMESTAMP
+     WHERE krillion_scores.score < EXCLUDED.score`,
     [uuidv4(), memberId, score, dive, playDate]
   );
 

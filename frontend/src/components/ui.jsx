@@ -1,3 +1,4 @@
+import { BookMarked, BookOpen, CheckCircle2, Skull, Calendar } from "lucide-react";
 import { useState, useRef } from "react";
 import { useTheme } from "../App";
 
@@ -300,11 +301,23 @@ export function ProgressBar({ current, total, color }) {
 }
 
 export const STATUS_LABELS = {
-  want_to_read: "📚 Want to read",
-  reading:      "📖 Reading",
-  finished:     "✅ Finished",
-  dnf:          "💀 DNF",
+  want_to_read: "Want to read",
+  reading:      "Reading",
+  finished:     "Finished",
+  dnf:          "DNF",
 };
+export const STATUS_ICONS = { want_to_read: BookMarked, reading: BookOpen, finished: CheckCircle2, dnf: Skull };
+
+// "[icon] Reading" — the status text with its icon. `label` overrides the text.
+export function StatusLabel({ status, size = 13, label }) {
+  const Icon = STATUS_ICONS[status];
+  return (
+    <span style={{ display:"inline-flex", alignItems:"center", gap:5 }}>
+      {Icon && <Icon size={size} aria-hidden="true" />}
+      {label ?? STATUS_LABELS[status]}
+    </span>
+  );
+}
 export const STATUS_COLORS = {
   want_to_read: "#5a4a78",
   reading:      "#7a54c8",
@@ -317,7 +330,7 @@ export const STATUS_COLORS = {
 // Native date input that reliably opens the calendar on tap/click (mobile AND
 // desktop). Desktop browsers normally only open the picker from the tiny
 // indicator icon, so we call showPicker() on click/focus. Font size is 16px so
-// iOS doesn't zoom, and a 📅 icon makes it obvious it is a calendar.
+// iOS doesn't zoom, and a calendar icon makes it obvious it is a calendar.
 export function DateField({ value, onChange, style, C, max }) {
   const ref = useRef(null);
   const open = () => {
@@ -343,7 +356,7 @@ export function DateField({ value, onChange, style, C, max }) {
           WebkitAppearance:"none", appearance:"none", ...style,
         }}
       />
-      <span onClick={open} style={{ position:"absolute", right:11, top:"50%", transform:"translateY(-50%)", pointerEvents:"none", fontSize:16 }}>📅</span>
+      <Calendar size={16} aria-hidden="true" style={{ position:"absolute", right:11, top:"50%", transform:"translateY(-50%)", pointerEvents:"none", color:C.muted }} />
     </div>
   );
 }

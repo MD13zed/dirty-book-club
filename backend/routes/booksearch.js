@@ -1,5 +1,6 @@
 const router = require("express").Router();
 const axios  = require("axios");
+const { auth } = require("../middleware/auth");
 
 // Open Library (and Google Books' image host) are unreachable from some client
 // networks (carrier/DNS/content filters close the connection by hostname) and
@@ -90,7 +91,8 @@ function merge(ol, google) {
 }
 
 // ── GET /api/booksearch?q=... ───────────────────────────────────────────────
-router.get("/", async (req, res) => {
+// Login required: without it this is a free public search proxy that also spends our Google Books quota.
+router.get("/", auth, async (req, res) => {
   const q = (req.query.q || "").toString().trim();
   if (q.length < 3) return res.json([]);
 
@@ -124,6 +126,35 @@ router.get("/", async (req, res) => {
     return res.status(502).json({ error: "search upstream failed" });
   }
   res.json(merge(ol, gb));
+});
+
+// ── POST /api/booksearch/covers  { isbns: ["978…", …] } ─────────────────────
+// Goodreads import: find a cover for up to 25 ISBNs in ONE Open Library request (done here, because
+// some mobile networks block Open Library). Returns { covers: { "<isbn>": "<cover url>" } } — books
+// with no cover are simply left out. The URLs are covers.openlibrary.org, which /cover below serves.
+router.post("/covers", auth, async (req, res) => {
+  const raw = Array.isArray(req.body && req.body.isbns) ? req.body.isbns : [];
+  const isbns = [...new Set(
+    raw.map(x => String(x).replace(/[^0-9Xx]/g, "").toUpperCase()).filter(x => /^(\d{9}[\dX]|\d{13})$/.test(x))
+  )].slice(0, 25);
+  if (!isbns.length) return res.json({ covers: {} });
+  try {
+    const r = await axios.get("https://openlibrary.org/api/books", {
+      params:  { bibkeys: isbns.map(i => `ISBN:${i}`).join(","), format: "json", jscmd: "data" },
+      timeout: 8000,
+      headers: { "User-Agent": UA },
+    });
+    const covers = {};
+    for (const isbn of isbns) {
+      const b = r.data && r.data[`ISBN:${isbn}`];
+      const url = b && b.cover && (b.cover.medium || b.cover.large || b.cover.small);
+      try { if (url && new URL(url).hostname === COVER_OL) covers[isbn] = url; } catch { /* ignore bad url */ }
+    }
+    res.json({ covers });
+  } catch (e) {
+    console.warn("Cover lookup failed:", e.message);
+    res.json({ covers: {} });      // no covers is fine — the import carries on without them
+  }
 });
 
 // ── GET /api/booksearch/cover?u=<encoded cover url> ─────────────────────────

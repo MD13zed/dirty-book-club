@@ -2,9 +2,9 @@ import { useState, useEffect, useRef } from "react";
 
 import { useNavigate } from "react-router-dom";
 import { useTheme, useAuth } from "../App";
-import { DateField, StarRating, Avatar, genreColor, ProgressBar, STATUS_LABELS, STATUS_COLORS, GenrePicker, TwPicker } from "./ui";
+import { DateField, StarRating, Avatar, genreColor, ProgressBar, STATUS_LABELS, STATUS_COLORS, GenrePicker, TwPicker, StatusLabel } from "./ui";
 import { api, coverSrc } from "../api";
-import { EyeOff, BookMarked } from "lucide-react";
+import { EyeOff, BookMarked, Skull, AlertTriangle } from "lucide-react";
 import useIsMobile from "../hooks/useIsMobile";
 import useModalA11y from "../hooks/useModalA11y";
 import ReviewText from "./ReviewText";
@@ -33,7 +33,7 @@ function DnfMembersSection({ dnfRows, C, onClose, navigate, meId }) {
   });
   return (
     <div>
-      <div style={{ fontFamily:"var(--font-ui)", fontSize:11, color:"#904040", marginBottom:10, letterSpacing:1 }}>💀 DID NOT FINISH</div>
+      <div style={{ fontFamily:"var(--font-ui)", fontSize:11, color:"#904040", marginBottom:10, letterSpacing:1, display:"flex", alignItems:"center", gap:5 }}><Skull size={13} aria-hidden="true" /> DID NOT FINISH</div>
       <div style={{ display:"flex", flexDirection:"column", gap:8 }}>
         {dnfRows.map(p => (
           <div key={p.member_id} style={{ background:"#c0404011", border:"1px solid #90404033", borderRadius:6, padding:"10px 14px" }}>
@@ -57,7 +57,7 @@ function DnfMembersSection({ dnfRows, C, onClose, navigate, meId }) {
             </div>
             {p.dnf_reason && openIds.has(p.member_id) && (
               <div style={{ fontFamily:"'EB Garamond',serif", fontSize:14, color:"#c06060", fontStyle:"italic", marginTop:8, paddingTop:8, borderTop:"1px solid #90404033", lineHeight:1.5 }}>
-                💀 "{p.dnf_reason}"
+                “{p.dnf_reason}”
               </div>
             )}
           </div>
@@ -163,10 +163,10 @@ export default function BookModal({ book: initialBook, allReviews, onClose, onBo
     } finally { setSaving(false); }
   };
 
-  const STATUS_TOAST = { want_to_read:"📚 Want to read", reading:"📖 Now reading", finished:"✅ Marked finished", dnf:"💀 Marked DNF" };
+  const STATUS_TOAST = { want_to_read:"Want to read", reading:"Now reading", finished:"Marked finished", dnf:"Marked DNF" };
 
   // For buttons that don't have their own error handling: a failed save shows a message instead of failing silently
-  const showSaveError = () => { setProgressToast("⚠ Couldn't save — please try again"); setTimeout(() => setProgressToast(null), 3000); };
+  const showSaveError = () => { setProgressToast("Couldn't save — please try again"); setTimeout(() => setProgressToast(null), 3000); };
   const saveProgressSafe = (updates) => saveProgress(updates).catch(showSaveError);
 
   const saveProgress = async (updates) => {
@@ -290,7 +290,7 @@ export default function BookModal({ book: initialBook, allReviews, onClose, onBo
                 <GenrePicker value={editForm.genres} onChange={g=>setEditForm(f=>({...f,genres:g}))} />
               </div>
               <div>
-                <label style={{ fontFamily:"var(--font-ui)", fontSize:11, color:"#c04040", display:"block", marginBottom:6 }}>⚠ TRIGGER WARNINGS</label>
+                <label style={{ fontFamily:"var(--font-ui)", fontSize:11, color:"#c04040", display:"flex", alignItems:"center", gap:5, marginBottom:6 }}><AlertTriangle size={12} aria-hidden="true" /> TRIGGER WARNINGS</label>
                 <TwPicker value={editForm.trigger_warnings} onChange={t=>setEditForm(f=>({...f,trigger_warnings:t}))} />
               </div>
               <div style={{ display:"flex", gap:8 }}>
@@ -313,7 +313,7 @@ export default function BookModal({ book: initialBook, allReviews, onClose, onBo
               {tws.length > 0 && (
                 <div style={{ marginTop:8 }}>
                   <button onClick={()=>setShowTw(v=>!v)} style={{ background:"transparent", border:"1px solid #c0404055", borderRadius:20, color:"#c04040", fontFamily:"var(--font-ui)", fontSize:11, padding:"3px 10px", cursor:"pointer" }}>
-                    ⚠ {showTw?"Hide":"Show"} trigger warnings ({tws.length})
+                    <AlertTriangle size={12} aria-hidden="true" style={{ verticalAlign:"-2px" }} /> {showTw?"Hide":"Show"} trigger warnings ({tws.length})
                   </button>
                   {showTw && (
                     <div style={{ marginTop:6, display:"flex", flexWrap:"wrap", gap:4 }}>
@@ -420,13 +420,13 @@ export default function BookModal({ book: initialBook, allReviews, onClose, onBo
                 <label style={{ fontFamily:"var(--font-ui)", fontSize:11, color:C.dimmer, display:"block", marginBottom:6 }}>STATUS</label>
                 <div style={{ display:"flex", gap:6, flexWrap:"wrap" }}>
                   {Object.entries(STATUS_LABELS).map(([k,v]) => (
-                    <button key={k} onClick={() => {
+                    <button key={k} type="button" aria-pressed={progress?.status===k} onClick={() => {
                       const updates = { status: k };
                       if (k !== "finished") { updates.finished_at = null; setFinishedAt(""); }
                       saveProgressSafe(updates);
                     }}
                       style={{ background:progress?.status===k?STATUS_COLORS[k]+"44":"transparent", border:`1px solid ${progress?.status===k?STATUS_COLORS[k]:C.border}`, borderRadius:20, color:progress?.status===k?STATUS_COLORS[k]:C.dim, fontFamily:"var(--font-ui)", fontSize:11, padding:"4px 12px", cursor:"pointer" }}>
-                      {v}
+                      <StatusLabel status={k} label={v} size={12} />
                     </button>
                   ))}
                 </div>

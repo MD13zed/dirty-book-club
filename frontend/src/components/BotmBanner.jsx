@@ -4,7 +4,7 @@ import { useTheme } from "../App";
 import { coverSrc } from "../api";
 import { clickable } from "../lib/a11y";
 import { botmBooksNewestFirst, daysUntil } from "../lib/botm";
-import { ProgressBar, STATUS_LABELS } from "./ui";
+import { ProgressBar, StatusLabel } from "./ui";
 
 // Top-of-library banner for the current Book of the Month: countdown to the finish-by date,
 // your own progress, and the discussion questions.
@@ -54,7 +54,7 @@ export default function BotmBanner({ books, myProgressMap, onOpen }) {
 
       {mine && mine.status !== "want_to_read" && (
         <div style={{ marginTop:10, fontFamily:"var(--font-ui)", fontSize:12, color:C.muted }}>
-          You: {STATUS_LABELS[mine.status]}
+          You: <StatusLabel status={mine.status} size={12} />
           {mine.status === "reading" && (mine.total_pages || book.total_pages) && mine.current_page ? ` · p.${mine.current_page} of ${mine.total_pages || book.total_pages}` : ""}
           {mine.status === "reading" && (mine.total_pages || book.total_pages) && <ProgressBar current={mine.current_page || 0} total={mine.total_pages || book.total_pages} color={C.accent} />}
         </div>

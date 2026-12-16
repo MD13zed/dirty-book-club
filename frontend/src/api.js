@@ -87,6 +87,9 @@ export const api = {
     return res.json();
   },
 
+  // Goodreads import: covers for up to 25 ISBNs in one request → { covers: { isbn: url } }
+  getCoversByISBN: (isbns) => req("POST", "/booksearch/covers", { isbns }),
+
   // Upload
   uploadCover: async (file) => {
     const fd = new FormData();
