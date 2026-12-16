@@ -1,5 +1,5 @@
 import { useState, useEffect, createContext, useContext } from "react";
-import { Routes, Route, Navigate } from "react-router-dom";
+import { Routes, Route, Navigate, Link } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { api }       from "./api";
 import { getTheme, applyThemeVars } from "./theme";
@@ -10,6 +10,7 @@ import Library       from "./pages/Library";
 import Profile       from "./pages/Profile";
 import Admin         from "./pages/Admin";
 import Stats         from "./pages/Stats";
+import { Terms, Privacy } from "./pages/Legal";
 import LoginSuccess  from "./pages/LoginSuccess";
 
 // ── Auth Context ──────────────────────────────────────────────────────────────
@@ -86,12 +87,18 @@ export default function App() {
               <Routes>
                 <Route path="/"              element={user ? <Library /> : <Login />} />
                 <Route path="/login-success" element={<LoginSuccess />} />
+                <Route path="/terms"         element={<Terms />} />
+                <Route path="/privacy"       element={<Privacy />} />
                 <Route path="/profile/:id"   element={user ? <Profile /> : <Navigate to="/" />} />
                 <Route path="/stats"         element={user ? <Stats /> : <Navigate to="/" />} />
                 <Route path="/admin"         element={user?.is_admin ? <Admin /> : <Navigate to="/" />} />
                 <Route path="*"              element={<Navigate to="/" />} />
               </Routes>
             </ErrorBoundary>
+            <footer style={{ textAlign:"center", padding:"20px 16px calc(24px + env(safe-area-inset-bottom))", fontFamily:"var(--font-ui)", fontSize:12 }}>
+              <Link to="/terms" style={{ color:C.dim, textDecoration:"none", margin:"0 10px" }}>Terms</Link>
+              <Link to="/privacy" style={{ color:C.dim, textDecoration:"none", margin:"0 10px" }}>Privacy</Link>
+            </footer>
           </div>
         </ThemeCtx.Provider>
       </AuthCtx.Provider>

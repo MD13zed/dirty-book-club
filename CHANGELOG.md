@@ -4,6 +4,16 @@ All notable changes to The Spicy Shelf are documented here.
 
 ---
 
+## [3.10.1] — 2026-12-15
+
+### Added
+- **Terms of Service (`/terms`) and Privacy Policy (`/privacy`)** — public pages (no login needed) written for what the app actually does: Discord `identify` login only, what members add, the third-party services used, retention and deletion, 18+ only. Linked from a small footer on every page. Use `https://thespicyshelf.vercel.app/terms` and `/privacy` for the Discord Developer Portal.
+
+### Changed
+- `robots.txt` still blocks crawlers from the site but allows the two legal pages.
+
+---
+
 ## [3.10.0] — 2026-12-15
 
 > No new migration beyond 3.9.0's. Frontend only: `cd frontend && npm install` (adds `@tanstack/react-query` and `lucide-react`).
