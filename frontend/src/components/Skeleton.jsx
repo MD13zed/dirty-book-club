@@ -4,9 +4,13 @@ import useIsMobile from "../hooks/useIsMobile";
 export function BookGridSkeleton({ count = 8 }) {
   const isMobile = useIsMobile();
   return (
-    <div aria-busy="true" aria-label="Loading books" style={{ display: "grid", gridTemplateColumns: isMobile ? "repeat(2,1fr)" : "repeat(auto-fill,minmax(200px,1fr))", gap: isMobile ? 10 : 14 }}>
+    <div aria-busy="true" aria-label="Loading books" className="shelf-grid" style={{ "--shelf-gap": isMobile ? "16px" : "28px", gridTemplateColumns: isMobile ? "repeat(2,1fr)" : undefined }}>
       {Array.from({ length: count }, (_, i) => (
-        <div key={i} className="skeleton" style={{ height: 330, borderRadius: 4, opacity: 1 - i * 0.04 }} />
+        <div key={i} style={{ opacity: 1 - i * 0.05 }}>
+          <div className="skeleton" style={{ aspectRatio: "2 / 3", borderRadius: 4 }} />
+          <div className="skeleton" style={{ height: 14, width: "80%", marginTop: 16 }} />
+          <div className="skeleton" style={{ height: 11, width: "55%", marginTop: 8 }} />
+        </div>
       ))}
     </div>
   );

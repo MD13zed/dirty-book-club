@@ -7,6 +7,7 @@ import { THEMES } from "../theme";
 import { Target } from "lucide-react";
 import useIsMobile from "../hooks/useIsMobile";
 import ReviewText from "../components/ReviewText";
+import SpiceRating from "../components/Spice";
 import { clickable } from "../lib/a11y";
 
 
@@ -227,7 +228,10 @@ export default function Profile() {
                 <div style={{ flex:1 }}>
                   <div style={{ fontFamily:"'Playfair Display',serif", fontSize:15, color:C.text, fontWeight:700 }}>{r.book_title}</div>
                   <div style={{ fontFamily:"'EB Garamond',serif", fontSize:13, color:C.muted, fontStyle:"italic", marginBottom:4 }}>{r.book_author}</div>
-                  <StarRating value={r.rating} size={14} />
+                  <div style={{ display:"flex", alignItems:"center", gap:10 }}>
+                    <StarRating value={r.rating} size={14} />
+                    {r.spice > 0 && <SpiceRating value={r.spice} size={13} />}
+                  </div>
                   {r.notes && <p style={{ fontFamily:"'EB Garamond',serif", fontSize:15, color:C.muted, fontStyle:"italic", marginTop:4, lineHeight:1.5 }}>“<ReviewText text={r.notes} />”</p>}
                 </div>
               </div>

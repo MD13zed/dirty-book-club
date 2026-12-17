@@ -123,7 +123,7 @@ async function notifyBookAdded({ title, author, series, genres, cover_url, added
 }
 
 // ── Notify: review left ───────────────────────────────────────────────────────
-async function notifyReviewLeft({ book_title, member_name, rating, notes }) {
+async function notifyReviewLeft({ book_title, member_name, rating, spice, notes }) {
   const stars   = rating ? "⭐".repeat(rating) : "No rating";
   const preview = notes?.trim() ? clipKeepSpoilers(notes, 200) : "*No notes left*";
   return postWebhook(WEBHOOK_ANNOUNCEMENTS, {
@@ -133,6 +133,7 @@ async function notifyReviewLeft({ book_title, member_name, rating, notes }) {
       color:       0xd060a0,
       fields: [
         { name: "Rating", value: stars,   inline: true },
+        ...(spice > 0 ? [{ name: "Spice", value: "🌶️".repeat(spice), inline: true }] : []),
         { name: "Notes",  value: preview, inline: false },
       ],
       timestamp: new Date().toISOString(),

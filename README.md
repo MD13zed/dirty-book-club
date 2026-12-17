@@ -33,6 +33,7 @@ A private book club library for tracking, reviewing, and discussing reads togeth
 - Click a reviewer's name in the book modal to go to their profile
 - Filter your reviews by star rating on your profile page
 - **Spoilers** — wrap text in `||double bars||` (or press the **Spoiler** button) and it stays hidden until tapped, here and in Discord
+- **Spice rating** — alongside the stars you can give a book 1–5 peppers for heat (also `/review spice:`). The shelf shows the club average, sorting has a **Spiciest** option, and the peppers stay red-orange in every theme. It's the club's own rating — there's no outside source for spice to look up
 - New reviews are announced in Discord once; editing a review never re-posts it, and a **Post to Discord** checkbox lets you keep a new one quiet
 
 ### Reading Now
@@ -85,7 +86,7 @@ A private book club library for tracking, reviewing, and discussing reads togeth
 | `/botm` | Shows the current Book of the Month |
 | `/stats` | Club stats — books, reviews, members, avg rating, total pages read, top rated book, most reviewed book, most active reader this month |
 | `/search title:` | Search the library by title |
-| `/review title: rating: notes:` | Submit or update a review |
+| `/review title: rating: notes: spice:` | Submit or update a review |
 | `/reading title: status: page:` | Update reading progress |
 | `/myshelf` | See your full reading list, filterable by status |
 | `/nominations` | See the current nomination shortlist with vote counts |
@@ -139,7 +140,7 @@ members           — Discord ID, username, avatar, bio, theme, admin flag, year
 books             — title, author, series, cover, date read, total pages, BOTM month + finish-by date + discussion questions
 book_genres       — up to 8 genres per book
 book_tw           — trigger warning tags per book
-reviews           — rating + notes per member per book
+reviews           — rating + spice + notes per member per book
 reading_progress  — status, current page, DNF reason per member per book
 nominations       — book nominations for BOTM voting
 nomination_votes  — one vote per member per nomination

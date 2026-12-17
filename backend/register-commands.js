@@ -44,6 +44,7 @@ const commands = [
       { name: "title",  description: "Book title (partial match ok)", type: 3, required: true },
       { name: "rating", description: "Star rating (1–5)",            type: 4, required: true, min_value: 1, max_value: 5 },
       { name: "notes",  description: "Your thoughts (optional)",     type: 3, required: false },
+      { name: "spice",  description: "Spice level (1–5 peppers, optional)", type: 4, required: false, min_value: 1, max_value: 5 },
     ],
   },
   {

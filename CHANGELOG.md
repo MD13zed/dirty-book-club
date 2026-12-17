@@ -4,6 +4,20 @@ All notable changes to The Spicy Shelf are documented here.
 
 ---
 
+## [3.11.0] — 2026-12-17
+
+> **Run `backend/db/v9_migration.sql` in the Neon SQL Editor first** (adds `reviews.spice`), then deploy. **Re-run `node register-commands.js`** from `backend/` (the `/review` command gets an optional `spice` option). No new packages. Colours and themes are unchanged.
+
+### Added
+- **Spice rating.** Each member can rate a book 1–5 peppers for heat, separately from the stars. It's set in the review box (tap the same pepper again to clear it) or with `/review spice:`. Cards show the club average, the book modal shows the average and each reviewer's peppers, profiles show the peppers on a member's reviews, and the library has a new **Spiciest** sort. Peppers stay red-orange in every theme. A book nobody has rated shows empty peppers; Goodreads imports start unrated.
+- The first-review Discord post includes the spice level; a review with only a spice rating also counts as a first review.
+
+### Changed
+- **Shelf layout.** Book cards are now covers standing on a ledge, with the title, author, series, one genre (plus a +N), spice, stars, who reviewed it and your own status underneath, instead of boxed cards with every genre pill. Covers show at their full 2:3 shape (the old cards cropped them to a short strip, cutting off titles). Cards no longer stretch to match the tallest neighbour, so rows stay tidy whether a book has one tag or five. Trigger warnings are still one tap away and can still be hidden per book.
+- **Clean logo everywhere.** App icons (`icon-32/192/512`, a new `icon-1024`, `favicon.ico`, a dedicated `apple-touch-icon.png`) and the link-preview image are rebuilt from the clean badge. The old files carried speckled artefacts that showed on the phone splash screen. The manifest now also offers the 1024px icon so the splash screen is rendered from a larger source. Service worker cache bumped to `spicy-shelf-v8` so phones drop the old icons.
+
+---
+
 ## [3.10.2] — 2026-12-16
 
 > No migration. No new packages. Backend and frontend only.

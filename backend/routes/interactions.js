@@ -255,20 +255,22 @@ async function handleReview(res, options, discordId) {
   const titleQuery = options.find(o=>o.name==="title")?.value;
   const rating     = options.find(o=>o.name==="rating")?.value;
   const notes      = options.find(o=>o.name==="notes")?.value || "";
+  const spice      = options.find(o=>o.name==="spice")?.value ?? null;   // leaving it out keeps any spice rating you already gave
   const memberId   = await getMemberId(discordId);
   if (!memberId) return res.json(err(`You need to log in first: ${SITE_URL}`));
   const book = await findBook(titleQuery);
   if (!book) return res.json(err(`No book found matching **"${md(titleQuery)}"**\nTry \`/search\` to find the exact title.`));
   await pool.query(
-    `INSERT INTO reviews (id, book_id, member_id, rating, notes)
-     VALUES ($1,$2,$3,$4,$5)
+    `INSERT INTO reviews (id, book_id, member_id, rating, notes, spice)
+     VALUES ($1,$2,$3,$4,$5,$6)
      ON CONFLICT (book_id, member_id) DO UPDATE SET
-       rating=EXCLUDED.rating, notes=EXCLUDED.notes, updated_at=CURRENT_TIMESTAMP`,
-    [uuidv4(), book.id, memberId, rating, notes]
+       rating=EXCLUDED.rating, notes=EXCLUDED.notes,
+       spice=COALESCE(EXCLUDED.spice, reviews.spice), updated_at=CURRENT_TIMESTAMP`,
+    [uuidv4(), book.id, memberId, rating, notes, spice]
   );
   return res.json(reply([embed(
     "✅ Review saved!",
-    [`**${md(book.title)}**`, `${"⭐".repeat(rating)}`, notes?`*"${notes}"*`:""].filter(Boolean).join("\n"),
+    [`**${md(book.title)}**`, `${"⭐".repeat(rating)}`, spice ? `${"🌶️".repeat(spice)}` : "", notes?`*"${notes}"*`:""].filter(Boolean).join("\n"),
     color.green, [], book.cover_url||null,
   )]));
 }

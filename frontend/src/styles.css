@@ -49,6 +49,12 @@ img { max-width: 100%; }
 @keyframes pop { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .pop-in { animation: pop .2s ease; }
 
+/* The shelf: book covers stand on a ledge that runs across each row of the grid */
+.shelf-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); column-gap: var(--shelf-gap, 28px); row-gap: 44px; align-items: start; }
+.shelf-cover { display: block; width: 100%; padding: 0; overflow: hidden; border-radius: 4px; background: var(--c-card); box-shadow: 0 10px 18px -6px #000c; transition: transform .18s ease, box-shadow .18s ease; }
+.shelf-cover:hover { transform: translateY(-4px); box-shadow: 0 16px 24px -8px #000d; }
+.ledge { position: absolute; left: calc(var(--shelf-gap, 28px) / -2); right: calc(var(--shelf-gap, 28px) / -2); bottom: -6px; height: 6px; background: linear-gradient(180deg, var(--c-border), var(--c-border2, var(--c-border))); border-radius: 0 0 2px 2px; box-shadow: 0 8px 12px -6px #000a; pointer-events: none; }
+
 /* Spoilers in reviews */
 .spoiler { background: var(--c-dim); color: transparent; border-radius: 3px; padding: 0 3px; cursor: pointer; border: none; font: inherit; transition: background .15s, color .15s; }
 .spoiler[aria-pressed="true"] { background: color-mix(in srgb, var(--c-dim) 25%, transparent); color: inherit; }

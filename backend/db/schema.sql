@@ -60,6 +60,7 @@ CREATE TABLE IF NOT EXISTS reviews (
   member_id  UUID        NOT NULL REFERENCES members(id) ON DELETE CASCADE,
   rating     SMALLINT    DEFAULT 0 CHECK (rating BETWEEN 0 AND 5),
   notes      TEXT,
+  spice      SMALLINT CHECK (spice IS NULL OR spice BETWEEN 1 AND 5),   -- v9: member's own spice rating, NULL = none
   created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,  -- when first written (updated_at changes on every edit)
   updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
   UNIQUE (book_id, member_id)

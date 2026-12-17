@@ -15,6 +15,7 @@ import { EmptyState, ErrorState } from "../components/StateMessage";
 import { BookGridSkeleton } from "../components/Skeleton";
 import { GENRES, genreColor } from "../components/ui";
 import { clickable } from "../lib/a11y";
+import { spiceAverage } from "../components/Spice";
 import useIsMobile from "../hooks/useIsMobile";
 import { qk, useBooks, useReviews, useMyProgress, useNominations, useReadingNow } from "../hooks/queries";
 
@@ -22,6 +23,7 @@ const SORTS = [
   { value:"added_at",   label:"Recently Added" },
   { value:"date_read",  label:"Recently Read"  },
   { value:"avg_rating", label:"Highest Rated"  },
+  { value:"spice",      label:"Spiciest"       },
   { value:"title",      label:"Title A–Z"      },
   { value:"author",     label:"Author A–Z"     },
   { value:"series",     label:"Series A–Z"     },
@@ -120,6 +122,7 @@ export default function Library() {
       if (sortBy==="author")     return (a.author||"").localeCompare(b.author||"");
       if (sortBy==="series")     return (a.series||"zzz").localeCompare(b.series||"zzz");
       if (sortBy==="avg_rating") return (b.avg_rating||0)-(a.avg_rating||0);
+      if (sortBy==="spice")      return spiceAverage(reviews[b.id]) - spiceAverage(reviews[a.id]) || (b.avg_rating||0)-(a.avg_rating||0);
       if (sortBy==="date_read")  return (b.date_read||"").localeCompare(a.date_read||"");
       return new Date(b.added_at)-new Date(a.added_at);
     });
@@ -277,7 +280,7 @@ export default function Library() {
                   ? <button type="button" className="btn btn-primary" onClick={()=>setShowForm(true)}><Plus size={15} aria-hidden="true" /> Add a book</button>
                   : (search || filterG || statusFilter) && <button type="button" className="btn btn-ghost" onClick={()=>{ setSearch(""); setFilterG(""); setStatusFilter(""); }}><X size={14} aria-hidden="true" /> Clear filters</button>} />
             ) : (
-              <div style={{ display:"grid", gridTemplateColumns: isMobile ? "repeat(2,1fr)" : "repeat(auto-fill,minmax(200px,1fr))", gap: isMobile ? 10 : 14, alignItems:"stretch" }}>
+              <div className="shelf-grid" style={{ "--shelf-gap": isMobile ? "16px" : "28px", gridTemplateColumns: isMobile ? "repeat(2,1fr)" : undefined }}>
                 {filtered.map(book => (
                   <BookCard
                     key={book.id}

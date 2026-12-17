@@ -8,6 +8,7 @@ import { EyeOff, BookMarked, Skull, AlertTriangle } from "lucide-react";
 import useIsMobile from "../hooks/useIsMobile";
 import useModalA11y from "../hooks/useModalA11y";
 import ReviewText from "./ReviewText";
+import SpiceRating, { spiceAverage } from "./Spice";
 import { clickable } from "../lib/a11y";
 import { wrapSelectionAsSpoiler } from "../lib/spoilers";
 
@@ -79,6 +80,7 @@ export default function BookModal({ book: initialBook, allReviews, onClose, onBo
   const [allProgress, setAllProgress] = useState([]);
   const [myRating, setMyRating]   = useState(0);
   const [myNotes,  setMyNotes]    = useState("");
+  const [mySpice,  setMySpice]    = useState(0);
   const [saved,    setSaved]      = useState(false);
   const [saving, setSaving] = useState(false);
   const [confirmDel, setConfirmDel] = useState(false);
@@ -126,7 +128,7 @@ export default function BookModal({ book: initialBook, allReviews, onClose, onBo
 
   useEffect(() => {
     const myReview = reviews.find(r => r.member_id === user?.id);
-    if (myReview) { setMyRating(myReview.rating); setMyNotes(myReview.notes||""); }
+    if (myReview) { setMyRating(myReview.rating); setMyNotes(myReview.notes||""); setMySpice(myReview.spice||0); }
     api.getProgress(book.id).then(rows => {
       setAllProgress(rows);
       const mine = rows.find(r => r.member_id === user?.id);
@@ -138,7 +140,7 @@ export default function BookModal({ book: initialBook, allReviews, onClose, onBo
     setSaving(true);
     try {
       // Discord only hears about a review the first time it's written; the checkbox lets you keep a new one quiet
-      await api.saveReview({ book_id:book.id, rating:myRating, notes:myNotes, silent: !postToDiscord });
+      await api.saveReview({ book_id:book.id, rating:myRating, notes:myNotes, spice: mySpice || null, silent: !postToDiscord });
       const fresh = await api.getReviews(book.id);
       setReviews(fresh);
       onReviewSaved?.(book.id, fresh);
@@ -153,7 +155,7 @@ export default function BookModal({ book: initialBook, allReviews, onClose, onBo
     setSaving(true);
     try {
       await api.deleteReview(book.id);
-      setMyRating(0); setMyNotes("");
+      setMyRating(0); setMyNotes(""); setMySpice(0);
       const fresh = await api.getReviews(book.id);
       setReviews(fresh);
       onReviewSaved?.(book.id, fresh);
@@ -308,6 +310,7 @@ export default function BookModal({ book: initialBook, allReviews, onClose, onBo
                 {genres.map(g=><span key={g} style={{ fontFamily:"var(--font-ui)", fontSize:12, color:genreColor(g), background:C.bg, padding:"2px 9px", borderRadius:20, border:`1px solid ${genreColor(g)}55` }}>{g}</span>)}
                 {fmtDate(book.date_read) && <span style={{ fontFamily:"var(--font-ui)", fontSize:12, color:C.dimmer }}>Read {fmtDate(book.date_read)}</span>}
                 {reviews.length > 0 && <span style={{ fontFamily:"var(--font-ui)", fontSize:12, color:C.dimmer }}>Club avg: {avg.toFixed(1)}★</span>}
+                {spiceAverage(reviews) > 0 && <span style={{ display:"inline-flex", alignItems:"center", gap:6 }}><SpiceRating value={spiceAverage(reviews)} size={13} /><span style={{ fontFamily:"var(--font-ui)", fontSize:12, color:C.dimmer }}>{spiceAverage(reviews).toFixed(1)}</span></span>}
               </div>
               {/* TW toggle */}
               {tws.length > 0 && (
@@ -337,6 +340,10 @@ export default function BookModal({ book: initialBook, allReviews, onClose, onBo
               <div style={{ background:C.vdark, border:`1px solid ${C.border}`, borderRadius:4, padding:"16px 18px" }}>
                 <div style={{ fontFamily:"var(--font-ui)", fontSize:11, color:C.accent, marginBottom:8, letterSpacing:1 }}>MY REVIEW</div>
                 <StarRating value={myRating} onChange={setMyRating} size={isMobile ? 32 : 22} />
+                <div style={{ display:"flex", alignItems:"center", gap:10, marginTop:8 }}>
+                  <span style={{ fontFamily:"var(--font-ui)", fontSize:12, fontWeight:600, letterSpacing:0.5, color:C.dim }}>SPICE</span>
+                  <SpiceRating value={mySpice} onChange={setMySpice} size={isMobile ? 26 : 20} />
+                </div>
                 <textarea ref={notesRef} aria-label="Your review" value={myNotes} onChange={e=>setMyNotes(e.target.value)} placeholder="Your thoughts…" rows={3} maxLength={5000}
                   style={{ width:"100%", marginTop:10, background:C.bg, border:`1px solid ${C.border}`, borderRadius:3, color:C.text, fontFamily:"'EB Garamond',serif", fontSize:15, padding:"8px 12px", outline:"none", resize:"vertical", boxSizing:"border-box" }} />
                 <div style={{ display:"flex", gap:12, marginTop:8, alignItems:"center", flexWrap:"wrap" }}>
@@ -391,6 +398,7 @@ export default function BookModal({ book: initialBook, allReviews, onClose, onBo
                               {r.member_name}
                             </span>
                             <StarRating value={r.rating} size={12} />
+                            {r.spice > 0 && <SpiceRating value={r.spice} size={12} />}
                           </div>
                           {r.notes && <div style={{ fontFamily:"'EB Garamond',serif", fontSize:15, color:C.muted, fontStyle:"italic", lineHeight:1.5 }}>“<ReviewText text={r.notes} />”</div>}
                         </div>

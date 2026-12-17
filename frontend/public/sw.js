@@ -1,4 +1,4 @@
-const CACHE     = "spicy-shelf-v7";   // bumped: new app shell (fonts, styles, pages) — wipes older caches
+const CACHE     = "spicy-shelf-v8";   // bumped: new clean logo/icons + shelf layout — wipes older caches (and the old grainy icons)
 const OFFLINE   = "/offline.html";
 
 // App shell — files to cache on install
@@ -9,6 +9,7 @@ const SHELL = [
   "/icon-32.png",
   "/icon-192.png",
   "/icon-512.png",
+  "/apple-touch-icon.png",
   "/manifest.json",
 ];
 
