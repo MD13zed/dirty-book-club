@@ -1,5 +1,5 @@
 import { Link, NavLink, useNavigate } from "react-router-dom";
-import { Flame, BarChart3, Settings, LogOut, Palette, Check, X, Download } from "lucide-react";
+import { BarChart3, Settings, LogOut, Palette, Check, X, Download } from "lucide-react";
 import { useAuth, useTheme } from "../App";
 import { THEMES } from "../theme";
 import { useState, useEffect } from "react";
@@ -49,7 +49,7 @@ export default function Navbar() {
     <nav aria-label="Main" style={{ background:`linear-gradient(180deg,${C.bg2},${C.bg})`, borderBottom:`1px solid ${C.border}`, padding: isMobile ? "10px 14px" : "10px 24px", display:"flex", alignItems:"center", justifyContent:"space-between", gap:10, position:"sticky", top:0, zIndex:50, backdropFilter:"blur(8px)" }}>
 
       <Link to="/" aria-label="The Spicy Shelf — home" style={{ textDecoration:"none", display:"flex", alignItems:"center", gap:8 }}>
-        <Flame size={isMobile ? 20 : 24} color={C.accent} strokeWidth={2.2} aria-hidden="true" />
+        <img src="/icon-192.png" alt="" width={isMobile ? 34 : 40} height={isMobile ? 34 : 40} style={{ display:"block", borderRadius:"50%" }} />
         <span style={{ fontFamily:"var(--font-display)", fontSize: isMobile ? 19 : 23, fontWeight:900, color:C.accent, fontStyle:"italic", whiteSpace:"nowrap" }}>The Spicy Shelf</span>
       </Link>
 

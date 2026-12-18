@@ -109,13 +109,15 @@ export default function BookModal({ book: initialBook, allReviews, onClose, onBo
   // Escape to close, Tab stays inside, page behind can't scroll, focus returns to the card on close
   const dialogRef = useModalA11y(onClose);
   const notesRef = useRef(null);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;                 // always the latest onClose, without re-running the effect below
   const [postToDiscord, setPostToDiscord] = useState(true);
 
   // Mobile back button — push a history entry when modal opens so the back
   // button closes the modal instead of exiting the site/PWA
   useEffect(() => {
     window.history.pushState({ modal: true }, "");
-    const handlePop = () => onClose();
+    const handlePop = () => closeRef.current();
     window.addEventListener("popstate", handlePop);
     return () => {
       window.removeEventListener("popstate", handlePop);
@@ -126,6 +128,8 @@ export default function BookModal({ book: initialBook, allReviews, onClose, onBo
     };
   }, []);
 
+  // Runs once when the modal opens: fills the form from your existing review and loads reading progress.
+  // (Re-running on every change would overwrite what you're typing.)
   useEffect(() => {
     const myReview = reviews.find(r => r.member_id === user?.id);
     if (myReview) { setMyRating(myReview.rating); setMyNotes(myReview.notes||""); setMySpice(myReview.spice||0); }
@@ -134,6 +138,7 @@ export default function BookModal({ book: initialBook, allReviews, onClose, onBo
       const mine = rows.find(r => r.member_id === user?.id);
       if (mine) { setProgress(mine); setDnfReason(mine.dnf_reason||""); setFinishedAt(mine.finished_at ? String(mine.finished_at).slice(0,10) : ""); }
     }).catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const saveReview = async () => {

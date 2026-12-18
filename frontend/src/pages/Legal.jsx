@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { useTheme } from "../App";
 
-const UPDATED = "December 15, 2026";
+const UPDATED = "December 17, 2026";
 const SITE = "The Spicy Shelf";
 
 // Shared layout for the two legal pages. They are public (no login needed) so Discord and
@@ -145,7 +145,6 @@ export function Privacy() {
         "Neon — the database that stores the information above.",
         "Cloudinary — storage for cover images you upload.",
         "Open Library and Google Books — book search. Your search words (and ISBNs during a Goodreads import) are sent to look up book details; they don’t receive your identity from us.",
-        "Google Fonts — the site’s fonts are loaded from Google, which sees your IP address like any website using them.",
         "cron-job.org — triggers the scheduled summaries; it handles no personal data.",
       ]} />
       <p>Importing from Goodreads happens in your browser: only the books you select are sent to us, and the rest of the file is never uploaded.</p>

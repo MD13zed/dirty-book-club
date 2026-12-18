@@ -1,4 +1,4 @@
-import { Flame, ShieldCheck } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
 import { getTheme } from "../theme";
 const C = getTheme("dark-purple");
 
@@ -18,9 +18,7 @@ export default function Login() {
     <main id="main" style={{ minHeight:"100vh", background:`radial-gradient(ellipse at top, ${C.bg2}, ${C.bg} 70%)`, display:"flex", alignItems:"center", justifyContent:"center", padding:24 }}>
       <div className="pop-in" style={{ background:`linear-gradient(160deg,${C.card},${C.card2})`, border:`1px solid ${C.border}`, borderRadius:12, padding:"44px 36px 32px", maxWidth:400, width:"100%", boxShadow:"0 24px 80px #00000099", textAlign:"center" }}>
 
-        <div style={{ width:64, height:64, borderRadius:"50%", margin:"0 auto 16px", background:`linear-gradient(135deg,${C.accent},${C.accent2})`, display:"flex", alignItems:"center", justifyContent:"center" }} aria-hidden="true">
-          <Flame size={32} color={C.bg} strokeWidth={2.2} />
-        </div>
+        <img src="/icon-512.png" alt="" width={112} height={112} style={{ display:"block", margin:"0 auto 14px", borderRadius:"50%" }} />
         <h1 style={{ fontFamily:"var(--font-display)", fontSize:34, fontWeight:900, color:C.text, fontStyle:"italic", lineHeight:1.1 }}>The Spicy Shelf</h1>
         <p style={{ fontFamily:"var(--font-body)", fontSize:17, color:C.muted, fontStyle:"italic", margin:"10px 0 30px" }}>
           The club’s private library of spicy reads

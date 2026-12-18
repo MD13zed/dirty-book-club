@@ -5,6 +5,7 @@ import { useClubStats } from "../hooks/queries";
 import useIsMobile from "../hooks/useIsMobile";
 import { clickable } from "../lib/a11y";
 import { Avatar } from "../components/ui";
+import SpiceRating from "../components/Spice";
 import { ErrorState, EmptyState } from "../components/StateMessage";
 import { ListSkeleton } from "../components/Skeleton";
 
@@ -120,14 +121,31 @@ export default function Stats() {
                 </div>
               ))}
             </section>
-          </div>
 
-          {s.top_genres.length > 0 && (
-            <section style={card} aria-label="Most common genres">
-              <h2 style={h2}>Most common genres</h2>
-              {(() => { const max = s.top_genres[0].count; return s.top_genres.map(g => <Bar key={g.genre} label={g.genre} value={g.count} max={max} />); })()}
+            <section style={card} aria-label="Spiciest books">
+              <h2 style={h2}>Spiciest books</h2>
+              {(s.spiciest || []).length === 0 && <div style={{ color:C.dim, fontStyle:"italic" }}>No spice ratings yet — rate a book’s heat in its review box</div>}
+              {(s.spiciest || []).map(b => (
+                <div key={b.id} style={{ display:"flex", justifyContent:"space-between", alignItems:"center", gap:10, padding:"6px 0" }}>
+                  <div style={{ minWidth:0 }}>
+                    <div style={{ fontFamily:"var(--font-display)", fontSize:14, color:C.text, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{b.title}</div>
+                    {b.author && <div style={{ fontFamily:"var(--font-body)", fontSize:13, color:C.muted, fontStyle:"italic" }}>{b.author}</div>}
+                  </div>
+                  <div style={{ textAlign:"right", flexShrink:0 }}>
+                    <SpiceRating value={b.avg} size={14} />
+                    <div style={{ fontFamily:"var(--font-ui)", fontSize:11.5, color:C.dim, marginTop:2 }}>{b.avg.toFixed(1)} · {b.ratings} {b.ratings === 1 ? "rating" : "ratings"}</div>
+                  </div>
+                </div>
+              ))}
             </section>
-          )}
+
+            {s.top_genres.length > 0 && (
+              <section style={card} aria-label="Most common genres">
+                <h2 style={h2}>Most common genres</h2>
+                {(() => { const max = s.top_genres[0].count; return s.top_genres.map(g => <Bar key={g.genre} label={g.genre} value={g.count} max={max} />); })()}
+              </section>
+            )}
+          </div>
         </div>
       )}
     </main>

@@ -22,6 +22,9 @@ export default function LoginSuccess() {
     api.getMe()
       .then(user => { login(token, user); navigate("/"); })
       .catch(() => { localStorage.removeItem("dbc_token"); setError(true); });
+    // Runs once, when the login redirect lands here. `login` and `navigate` get new identities on every
+    // render, so listing them would re-run (and re-consume) the one-time token.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   if (error) return (

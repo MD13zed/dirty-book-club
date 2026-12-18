@@ -21,8 +21,6 @@ export default function CsvImportModal({ C, onClose, onImported, existingBooks }
     (existingBooks || []).map(b => b.title.toLowerCase().trim())
   );
 
-  const INP = { background: C.bg, border: `1px solid ${C.border}`, borderRadius: 3, color: C.text, fontFamily: "'EB Garamond',serif", fontSize: 14, padding: "7px 11px", outline: "none", boxSizing: "border-box" };
-
   const handleFile = (e) => {
     const file = e.target.files[0];
     if (!file) return;

@@ -33,7 +33,6 @@ export function StarRating({ value, onChange, size = 20 }) {
 }
 
 export function Avatar({ name, src, size = 28 }) {
-  const { C } = useTheme();
   const color = (() => {
     let h = 0;
     for (const c of (name||"?")) h = (h*31 + c.charCodeAt(0)) & 0xffff;

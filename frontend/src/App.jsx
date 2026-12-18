@@ -11,6 +11,7 @@ import Profile       from "./pages/Profile";
 import Admin         from "./pages/Admin";
 import Stats         from "./pages/Stats";
 import { Terms, Privacy } from "./pages/Legal";
+import NotFound      from "./pages/NotFound";
 import LoginSuccess  from "./pages/LoginSuccess";
 
 // ── Auth Context ──────────────────────────────────────────────────────────────
@@ -92,7 +93,7 @@ export default function App() {
                 <Route path="/profile/:id"   element={user ? <Profile /> : <Navigate to="/" />} />
                 <Route path="/stats"         element={user ? <Stats /> : <Navigate to="/" />} />
                 <Route path="/admin"         element={user?.is_admin ? <Admin /> : <Navigate to="/" />} />
-                <Route path="*"              element={<Navigate to="/" />} />
+                <Route path="*"              element={<NotFound />} />
               </Routes>
             </ErrorBoundary>
             <footer style={{ textAlign:"center", padding:"20px 16px calc(24px + env(safe-area-inset-bottom))", fontFamily:"var(--font-ui)", fontSize:12 }}>

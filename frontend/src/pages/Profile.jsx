@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useTheme, useAuth } from "../App";
 import { api, coverSrc } from "../api";
@@ -70,17 +70,17 @@ export default function Profile() {
 
   const isMe = user?.id === id;
 
-  const loadMember = () => {
+  const loadMember = useCallback(() => {
     api.getMember(id)
       .then(m => { setMember(m); setForm({ display_name:m.display_name||"", bio:m.bio||"", theme:m.theme||"dark-purple", reading_goal:m.reading_goal ?? "" }); })
       .finally(() => setLoading(false));
-  };
+  }, [id]);
 
   useEffect(() => {
     loadMember();
     window.addEventListener("focus", loadMember);
     return () => window.removeEventListener("focus", loadMember);
-  }, [id]);
+  }, [loadMember]);
 
   const save = async () => {
     setSaveError("");
