@@ -97,7 +97,7 @@ export default function Profile() {
 
   const INP = { width:"100%", background:C.bg, border:`1px solid ${C.border}`, borderRadius:3, color:C.text, fontFamily:"'EB Garamond',serif", fontSize:15, padding:"8px 12px", outline:"none", boxSizing:"border-box" };
 
-  if (loading) return <div style={{ textAlign:"center", padding:80, color:C.dimmer, fontStyle:"italic" }}>Loading…</div>;
+  if (loading) return <div style={{ textAlign:"center", padding:80, color:C.dimmer, fontStyle:"italic" }}>Dusting off the shelves…</div>;
   if (!member) return <div style={{ textAlign:"center", padding:80, color:C.dimmer }}>Member not found</div>;
 
   const finished  = (member.progress||[]).filter(p=>p.status==="finished").length;
@@ -197,7 +197,7 @@ export default function Profile() {
               <div style={{ fontFamily:"var(--font-display)", fontSize:20, color:C.accent, fontWeight:700 }}>{done} <span style={{ color:C.muted, fontSize:15 }}>/ {member.reading_goal} books</span></div>
             </div>
             <ProgressBar current={done} total={member.reading_goal} color={done >= member.reading_goal ? "#60c880" : C.accent} />
-            <div style={{ fontFamily:"var(--font-ui)", fontSize:12, color:C.muted, marginTop:6 }}>{done >= member.reading_goal ? "Goal reached — nicely done!" : `${pct}% there · ${member.reading_goal - done} to go`}</div>
+            <div style={{ fontFamily:"var(--font-ui)", fontSize:12, color:C.muted, marginTop:6 }}>{done >= member.reading_goal ? "Goal smashed. Time to set a bigger one?" : `${pct}% there · ${member.reading_goal - done} to go`}</div>
           </section>
         );
       })() : (isMe && !editing && (

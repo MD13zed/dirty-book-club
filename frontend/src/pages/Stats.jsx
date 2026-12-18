@@ -62,7 +62,7 @@ export default function Stats() {
           <section style={card} aria-label={`Books finished per month in ${s.year}`}>
             <h2 style={h2}>Books finished per month · {s.year}</h2>
             {s.finished_this_year === 0 ? (
-              <EmptyState title="Nothing finished yet this year" hint="Mark a book as finished (with a date) to see it here" />
+              <EmptyState title="Nothing finished yet this year" hint="Finish a book (and date it) and it lands here" />
             ) : (
               <div style={{ display:"flex", alignItems:"flex-end", gap: isMobile ? 4 : 8, height:130 }} role="img" aria-label={s.finished_by_month.map(m => `${MONTHS[m.month-1]}: ${m.finished}`).join(", ")}>
                 {(() => { const max = Math.max(1, ...s.finished_by_month.map(m => m.finished)); return s.finished_by_month.map(m => (
@@ -124,7 +124,7 @@ export default function Stats() {
 
             <section style={card} aria-label="Spiciest books">
               <h2 style={h2}>Spiciest books</h2>
-              {(s.spiciest || []).length === 0 && <div style={{ color:C.dim, fontStyle:"italic" }}>No spice ratings yet — rate a book’s heat in its review box</div>}
+              {(s.spiciest || []).length === 0 && <div style={{ color:C.dim, fontStyle:"italic" }}>No heat ratings yet. Be the first to blush</div>}
               {(s.spiciest || []).map(b => (
                 <div key={b.id} style={{ display:"flex", justifyContent:"space-between", alignItems:"center", gap:10, padding:"6px 0" }}>
                   <div style={{ minWidth:0 }}>

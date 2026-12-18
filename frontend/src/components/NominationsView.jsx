@@ -21,7 +21,7 @@ export default function NominationsView({ C, isMobile, user, query, onVote, onRe
       {query.isLoading && <ListSkeleton />}
       {query.isError && <ErrorState message={query.error?.message} onRetry={() => query.refetch()} retrying={query.isFetching} />}
       {query.isSuccess && noms.length === 0 && (
-        <EmptyState icon={<Vote size={36} />} title="No nominations yet" hint="Open a book and nominate it for next month" />
+        <EmptyState icon={<Vote size={36} />} title="No nominations yet" hint="Got a book you’re dying to talk about? Nominate it." />
       )}
 
       <ul style={{ listStyle:"none", display:"flex", flexDirection:"column", gap: isMobile ? 8 : 12 }}>

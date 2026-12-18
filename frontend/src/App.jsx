@@ -74,7 +74,7 @@ export default function App() {
 
   if (loading) return (
     <div role="status" style={{ minHeight:"100vh", background:C.bg, display:"flex", alignItems:"center", justifyContent:"center" }}>
-      <span style={{ fontFamily:"var(--font-display)", fontSize:22, color:C.accent, fontStyle:"italic" }}>Loading…</span>
+      <span style={{ fontFamily:"var(--font-display)", fontSize:22, color:C.accent, fontStyle:"italic" }}>Dusting off the shelves…</span>
     </div>
   );
 

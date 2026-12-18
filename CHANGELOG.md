@@ -4,6 +4,18 @@ All notable changes to The Spicy Shelf are documented here.
 
 ---
 
+## [3.12.1] — 2026-12-17
+
+> Frontend only — no migration, no new packages.
+
+### Changed
+- **Club-voice copy.** Empty states, errors, toasts and loading text were rewritten in the club's voice (e.g. "The shelf is bare", "Dusting off the shelves…", "Vote counted", "Goal smashed. Time to set a bigger one?"). The offline page now says The Spicy Shelf instead of the old name.
+
+### Fixed
+- **Book of the Month cards say which month and year again.** A gold "BOTM · December 2026" line with a trophy now sits above the title (the shelf redesign had shortened the label to just "BOTM"). The gold border around the cover stays.
+
+---
+
 ## [3.12.0] — 2026-12-17
 
 > **Run this in `frontend/` before committing:** `npm install @fontsource/inter @fontsource/playfair-display @fontsource/eb-garamond` (the fonts are now bundled with the app). No migration; nothing to re-register.

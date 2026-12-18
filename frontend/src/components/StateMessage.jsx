@@ -17,8 +17,8 @@ export function ErrorState({ message, onRetry, retrying = false }) {
   const { C } = useTheme();
   return (
     <div role="alert" style={{ textAlign: "center", padding: "48px 16px" }}>
-      <div style={{ fontFamily: "var(--font-display)", fontSize: 19, color: C.text }}>Couldn’t load this</div>
-      <div style={{ fontFamily: "var(--font-body)", fontSize: 15, marginTop: 6, color: C.muted }}>{message || "Something went wrong — please try again."}</div>
+      <div style={{ fontFamily: "var(--font-display)", fontSize: 19, color: C.text }}>That didn’t load</div>
+      <div style={{ fontFamily: "var(--font-body)", fontSize: 15, marginTop: 6, color: C.muted }}>{message || "Something tripped on the way to the shelf. Give it another go."}</div>
       {onRetry && <button type="button" className="btn btn-primary" style={{ marginTop: 16 }} onClick={onRetry} disabled={retrying}>{retrying ? "Retrying…" : "Try again"}</button>}
     </div>
   );

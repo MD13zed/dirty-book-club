@@ -91,7 +91,7 @@ export default function Library() {
       return { prev };
     },
     onError: (e, _v, ctx) => { if (ctx?.prev) qc.setQueryData(qk.nominations, ctx.prev); showToast(e.message || "Vote failed", "#ff7a7a"); },
-    onSuccess: (updated, { iVoted }) => { qc.setQueryData(qk.nominations, updated); showToast(iVoted ? "Vote removed" : "Vote cast", iVoted ? C.dim : C.accent); },
+    onSuccess: (updated, { iVoted }) => { qc.setQueryData(qk.nominations, updated); showToast(iVoted ? "Vote removed" : "Vote counted", iVoted ? C.dim : C.accent); },
   });
 
   const removeNomMut = useMutation({
@@ -274,8 +274,8 @@ export default function Library() {
             ) : booksQ.isError ? (
               <ErrorState message={booksQ.error?.message} onRetry={() => booksQ.refetch()} retrying={booksQ.isFetching} />
             ) : filtered.length===0 ? (
-              <EmptyState icon={<LibraryIcon size={44} />} title={books.length===0 ? "The library is empty" : "No books match"}
-                hint={books.length===0 ? "Add your first spicy read" : "Try clearing a filter"}
+              <EmptyState icon={<LibraryIcon size={44} />} title={books.length===0 ? "The shelf is bare" : "Nothing matches that"}
+                hint={books.length===0 ? "Someone add a book already" : "Loosen a filter, or add it yourself"}
                 action={books.length===0
                   ? <button type="button" className="btn btn-primary" onClick={()=>setShowForm(true)}><Plus size={15} aria-hidden="true" /> Add a book</button>
                   : (search || filterG || statusFilter) && <button type="button" className="btn btn-ghost" onClick={()=>{ setSearch(""); setFilterG(""); setStatusFilter(""); }}><X size={14} aria-hidden="true" /> Clear filters</button>} />

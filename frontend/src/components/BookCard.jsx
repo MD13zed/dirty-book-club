@@ -3,7 +3,7 @@ import { useTheme } from "../App";
 import { Avatar, genreColor, STATUS_COLORS } from "./ui";
 import { coverSrc } from "../api";
 import { clickable } from "../lib/a11y";
-import { Vote, AlertTriangle } from "lucide-react";
+import { Vote, AlertTriangle, Trophy } from "lucide-react";
 import SpiceRating, { spiceAverage } from "./Spice";
 
 function fmtDate(d) {
@@ -54,12 +54,17 @@ export default function BookCard({ book, reviews = [], myProgress, currentUser, 
                 <span style={{ fontFamily: "var(--font-display)", fontStyle: "italic", fontSize: 17, color: C.muted, textAlign: "center", lineHeight: 1.25 }}>{book.title}</span>
               </div>}
         </button>
-        {isBotm && <span style={{ ...ui, position: "absolute", top: 8, left: 8, background: "#d4af37", color: "#1a1000", fontSize: 10, fontWeight: 700, letterSpacing: 0.8, padding: "3px 7px", borderRadius: 3 }}>BOTM</span>}
         <div className="ledge" aria-hidden="true" />
       </div>
 
       {/* Details */}
       <div style={{ marginTop: 16, display: "flex", flexDirection: "column", gap: 3 }}>
+        {isBotm && (
+          <div style={{ ...ui, fontSize: 11.5, fontWeight: 600, letterSpacing: 0.6, color: "#e6c34d", display: "flex", alignItems: "center", gap: 5, marginBottom: 2 }}>
+            <Trophy size={12} aria-hidden="true" style={{ flexShrink: 0 }} />
+            <span>BOTM · {book.botm_month}</span>
+          </div>
+        )}
         <div {...clickable(() => onClick(book), `Open ${book.title}`)} style={{ cursor: "pointer", borderRadius: 3 }}>
           <div style={{ fontFamily: "var(--font-display)", fontSize: 16, fontWeight: 600, color: C.text, lineHeight: 1.25, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "anywhere" }}>{book.title}</div>
           {book.author && <div style={{ ...ui, fontSize: 13, color: C.muted, marginTop: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{book.author}</div>}

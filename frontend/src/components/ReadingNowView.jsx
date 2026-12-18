@@ -13,7 +13,7 @@ export default function ReadingNowView({ C, isMobile, query, books, onOpenBook }
       <p style={{ fontFamily:"var(--font-body)", fontSize:15, color:C.dim, fontStyle:"italic", marginBottom:20 }}>What club members are reading right now.</p>
       {query.isLoading && <ListSkeleton />}
       {query.isError && <ErrorState message={query.error?.message} onRetry={() => query.refetch()} retrying={query.isFetching} />}
-      {query.isSuccess && rows.length === 0 && <EmptyState icon={<BookOpen size={36} />} title="Nobody’s reading right now" hint="Pick up a book and get started!" />}
+      {query.isSuccess && rows.length === 0 && <EmptyState icon={<BookOpen size={36} />} title="Nobody’s mid-book right now" hint="Suspiciously quiet. Someone start something." />}
       <ul style={{ listStyle:"none", display:"flex", flexDirection:"column", gap:10 }}>
         {rows.map(r => {
           const pct = r.total_pages && r.current_page ? Math.min(100, Math.round((r.current_page / r.total_pages) * 100)) : null;
