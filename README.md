@@ -57,7 +57,7 @@ A private book club library for tracking, reviewing, and discussing reads togeth
 - **Countdown banner** — the current BOTM sits at the top of the library with days left to finish, your own progress, and the **discussion questions**. The admin sets an optional finish-by date and questions (one per line); the Discord announcement shows the date and the thread opens with the questions
 
 ### Club Stats
-- A **Stats** page for every member: books and pages finished this year, books finished per month, top readers, rating breakdown, highest rated / most reviewed books and the most common genres
+- A **Stats** page for every member: books and pages finished this year, books finished per month, top readers, rating breakdown, highest rated / most reviewed / spiciest books and the most common genres
 
 ### Member Profiles
 - Discord avatar and username synced automatically on login

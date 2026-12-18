@@ -2,7 +2,6 @@ const https = require("https");
 const { md, clipKeepSpoilers } = require("./text");
 
 const WEBHOOK_ANNOUNCEMENTS = process.env.DISCORD_WEBHOOK_ANNOUNCEMENTS;
-const WEBHOOK_BOTM          = process.env.DISCORD_WEBHOOK_BOTM;
 const BOT_TOKEN             = process.env.DISCORD_BOT_TOKEN;
 const { BOTM_CHANNEL_ID, rolePing } = require("./config");
 

@@ -11,7 +11,7 @@ router.get("/", auth, async (req, res) => {
     const start = `${year}-01-01`;
     const next  = `${year + 1}-01-01`;
 
-    const [totals, topRated, mostReviewed, readers, byMonth, ratings, genres] = await Promise.all([
+    const [totals, topRated, mostReviewed, readers, byMonth, ratings, genres, spiciest] = await Promise.all([
       pool.query(`
         SELECT
           (SELECT COUNT(*)::int FROM books)                                               AS books,
@@ -57,6 +57,13 @@ router.get("/", auth, async (req, res) => {
       pool.query(`
         SELECT genre, COUNT(*)::int AS count FROM book_genres
         GROUP BY genre ORDER BY count DESC, genre LIMIT 10`),
+      // Spiciest = highest average of members' pepper ratings; ties go to the book with more ratings
+      pool.query(`
+        SELECT b.id, b.title, b.author, ROUND(AVG(r.spice)::numeric, 1)::float AS avg, COUNT(r.spice)::int AS ratings
+        FROM reviews r JOIN books b ON b.id = r.book_id
+        WHERE r.spice IS NOT NULL
+        GROUP BY b.id, b.title, b.author
+        ORDER BY avg DESC, ratings DESC, b.title LIMIT 5`),
     ]);
 
     const monthly = Array.from({ length: 12 }, (_, i) => ({ month: i + 1, finished: 0 }));
@@ -72,6 +79,7 @@ router.get("/", auth, async (req, res) => {
       finished_by_month: monthly,
       rating_distribution: dist,
       top_genres:    genres.rows,
+      spiciest:      spiciest.rows,
     });
   } catch (e) { fail(res, e); }
 });

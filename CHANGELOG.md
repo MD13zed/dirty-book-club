@@ -4,6 +4,23 @@ All notable changes to The Spicy Shelf are documented here.
 
 ---
 
+## [3.12.0] — 2026-12-17
+
+> **Run this in `frontend/` before committing:** `npm install @fontsource/inter @fontsource/playfair-display @fontsource/eb-garamond` (the fonts are now bundled with the app). No migration; nothing to re-register.
+
+### Added
+- **Spiciest books** panel on the Stats page — the five highest average pepper ratings, with how many members rated each. (`GET /api/stats` now returns `spiciest`.) The genres panel moved into the same grid so the page stays balanced.
+- **A proper 404 page** for any address the app doesn't know, logged in or out, with the badge and a button back to the library. (Unknown addresses used to bounce silently to the home page.)
+
+### Changed
+- **The real badge replaces the flame icon** in the navbar and on the login page.
+- **Fonts are self-hosted.** Inter, Playfair Display and EB Garamond ship with the app (`@fontsource`, latin subset) instead of loading from Google, so no request goes to Google Fonts. The Privacy Policy no longer lists Google Fonts as a service.
+
+### Fixed
+- All seven ESLint warnings: the Book modal's back-button handler now always calls the latest `onClose`; the profile reload and the one-time login/modal effects have honest dependency lists (the two run-once ones carry a comment explaining why); removed an unused style object, two unused variables and an unused import (`React`, `INP`, `C`, `WEBHOOK_BOTM`). Lint is now at zero warnings.
+
+---
+
 ## [3.11.0] — 2026-12-17
 
 > **Run `backend/db/v9_migration.sql` in the Neon SQL Editor first** (adds `reviews.spice`), then deploy. **Re-run `node register-commands.js`** from `backend/` (the `/review` command gets an optional `spice` option). No new packages. Colours and themes are unchanged.
