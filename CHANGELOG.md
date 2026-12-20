@@ -4,6 +4,28 @@ All notable changes to The Spicy Shelf are documented here.
 
 ---
 
+## [3.13.0] — 2026-12-19
+
+> **Run `backend/db/v10_migration.sql` in the Neon SQL Editor first** (adds `members.guild_checked_at` and `members.avoid_tw`), then deploy. **Create one new cron-job.org job** for the Book of the Month reminder (below). No new packages; nothing to re-register.
+
+### Added
+- **Personal content-warning filter.** In *Edit profile* you can pick content you'd rather avoid. Books carrying one of those tags get a red "Contains: …" note on the shelf and a heads-up banner in the book window, and a "Hide books with content on my avoid list" checkbox appears above the shelf. The list is private: it's returned only to you (`/auth/me` and your own profile save), never on public profiles.
+- **A link for every book.** Opening a book puts its address in the browser bar (`/book/<id>`), so you can copy and paste it. Opening such a link while logged out takes you through login and then straight to the book. New-book, new-review and Book of the Month posts in Discord now link to the book on the site.
+- **Series tab.** Every series with two or more books, in reading order with covers, how many you've finished, what to read next, and which numbers aren't in the library yet.
+- **Wrapped** (`/wrapped`, linked from profiles and the Stats page). A member's year in books: books and pages finished, busiest month, top rated, spiciest read, favourite genres, longest and quickest read, first and latest finish, reviews written, BOTMs read. Pick any year you have finished books in.
+- **Book of the Month reminders.** `GET /api/botm-reminder` (needs `CRON_SECRET`, like the digest) posts "3 days left", "1 day left" and "Today is the finish line" to the announcements channel, with who has finished and who is still reading. It only ever posts once per book per day-count.
+- **Download my data / Delete my account** at the bottom of your own profile. The download is a JSON file of everything stored about you; deletion asks you to type DELETE and removes your profile, reviews, spice ratings, progress, nominations, votes and game scores (books you added stay, unlinked). The only admin can't delete themselves until another admin exists.
+- **Duplicate finder** (Admin → Duplicates): lists books that look like the same book entered twice (same title ignoring a trailing "(Series Book 2)", same author) and merges them into the one you choose, moving reviews, progress, nominations (with votes) and tags across and filling in any missing cover, pages or series.
+
+### Changed
+- **Server membership is re-checked.** The site now asks Discord whether you're still in the club's server, at most once an hour per member. If you've left, you're signed out with a message saying so; your data is left alone. If Discord can't be reached, nobody is locked out. (This replaces the "30 days after you leave" gap.)
+- The Privacy Policy covers the private avoid list, the membership check and the new download/delete buttons.
+
+### Setup for the reminder (once)
+In cron-job.org create one job: `GET https://dirty-book-club-5mry.vercel.app/api/botm-reminder`, daily at, say, 9:00 Aruba time, with header `Authorization: Bearer <CRON_SECRET>`. It does nothing on days when no reminder is due, and picks up each new Book of the Month by itself as long as you set a finish-by date when announcing it.
+
+---
+
 ## [3.12.1] — 2026-12-17
 
 > Frontend only — no migration, no new packages.

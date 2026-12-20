@@ -56,6 +56,55 @@ router.get("/:id", auth, async (req, res) => {
   } catch (e) { fail(res, e); }
 });
 
+// GET /api/members/me/export — everything we hold about the logged-in member, as a JSON download
+router.get("/me/export", auth, async (req, res) => {
+  const id = req.user.id;
+  try {
+    const q = (sql) => pool.query(sql, [id]).then(r => r.rows);
+    const [member, reviews, progress, booksAdded, nominations, votes, dialed, krillion] = await Promise.all([
+      q(`SELECT id, discord_id, username, display_name, avatar_url, bio, theme, reading_goal, avoid_tw, joined_at, last_seen FROM members WHERE id = $1`),
+      q(`SELECT b.title, b.author, r.rating, r.spice, r.notes, r.updated_at
+         FROM reviews r JOIN books b ON b.id = r.book_id WHERE r.member_id = $1 ORDER BY r.updated_at DESC`),
+      q(`SELECT b.title, b.author, rp.status, rp.current_page, rp.total_pages,
+                to_char(rp.started_at, 'YYYY-MM-DD') AS started_at, to_char(rp.finished_at, 'YYYY-MM-DD') AS finished_at,
+                rp.dnf_reason, rp.updated_at
+         FROM reading_progress rp JOIN books b ON b.id = rp.book_id WHERE rp.member_id = $1 ORDER BY rp.updated_at DESC`),
+      q(`SELECT title, author, series, added_at FROM books WHERE added_by = $1 ORDER BY added_at DESC`),
+      q(`SELECT b.title, n.nominated_at FROM nominations n JOIN books b ON b.id = n.book_id WHERE n.nominated_by = $1`),
+      q(`SELECT b.title, v.voted_at FROM nomination_votes v JOIN nominations n ON n.id = v.nomination_id
+         JOIN books b ON b.id = n.book_id WHERE v.member_id = $1`),
+      q(`SELECT score, to_char(play_date, 'YYYY-MM-DD') AS play_date, submitted_at FROM dialed_scores WHERE member_id = $1 ORDER BY play_date DESC`),
+      q(`SELECT score, dive_number, to_char(play_date, 'YYYY-MM-DD') AS play_date, submitted_at FROM krillion_scores WHERE member_id = $1 ORDER BY play_date DESC`),
+    ]);
+    res.setHeader("Content-Disposition", `attachment; filename="spicy-shelf-my-data.json"`);
+    res.setHeader("Cache-Control", "no-store");
+    res.json({
+      exported_at: new Date().toISOString(),
+      note: "Everything The Spicy Shelf stores about you. Reviews and progress are matched to books by title and author.",
+      profile: member[0] || null,
+      reviews, reading_progress: progress, books_you_added: booksAdded,
+      nominations_you_made: nominations, nomination_votes: votes,
+      dialed_scores: dialed, krillion_scores: krillion,
+    });
+  } catch (e) { fail(res, e); }
+});
+
+// DELETE /api/members/me  { confirm: "DELETE" } — delete your own account and the data linked to it.
+// (Reviews, progress, nominations, votes and game scores cascade; books you added stay in the library, unlinked.)
+router.delete("/me", auth, async (req, res) => {
+  if (!req.body || req.body.confirm !== "DELETE") return res.status(400).json({ error: 'Type DELETE to confirm' });
+  try {
+    const { rows: [me] } = await pool.query("SELECT is_admin FROM members WHERE id = $1", [req.user.id]);
+    if (!me) return res.status(404).json({ error: "Not found" });
+    if (me.is_admin) {
+      const { rows: [{ others }] } = await pool.query("SELECT COUNT(*)::int AS others FROM members WHERE is_admin AND id <> $1", [req.user.id]);
+      if (others === 0) return res.status(400).json({ error: "You're the only admin — make another member an admin first, then delete your account." });
+    }
+    await pool.query("DELETE FROM members WHERE id = $1", [req.user.id]);
+    res.json({ deleted: true });
+  } catch (e) { fail(res, e); }
+});
+
 // PATCH /api/members/me
 router.patch("/me", auth, async (req, res) => {
   const body = req.body || {};
@@ -83,6 +132,12 @@ router.patch("/me", auth, async (req, res) => {
     }
     sets.push(`reading_goal=$${vals.length}`);
   }
+  if (has("avoid_tw")) {
+    if (!Array.isArray(body.avoid_tw)) return res.status(400).json({ error: "avoid_tw must be a list" });
+    const clean = [...new Set(body.avoid_tw.map(x => String(x).trim()).filter(Boolean))];
+    if (clean.length > 60 || clean.some(x => x.length > 100)) return res.status(400).json({ error: "That avoid list is too long" });
+    vals.push(clean); sets.push(`avoid_tw=$${vals.length}`);
+  }
   if (has("theme")) {
     vals.push(VALID_THEMES.includes(body.theme) ? body.theme : "dark-purple"); sets.push(`theme=$${vals.length}`);
   }
@@ -94,7 +149,7 @@ router.patch("/me", auth, async (req, res) => {
       vals
     );
     const { rows: [m] } = await pool.query(
-      "SELECT id, display_name, avatar_url, bio, is_admin, theme, reading_goal FROM members WHERE id = $1",
+      "SELECT id, display_name, avatar_url, bio, is_admin, theme, reading_goal, avoid_tw FROM members WHERE id = $1",
       [req.user.id]
     );
     res.json(m);

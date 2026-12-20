@@ -10,6 +10,7 @@ import useModalA11y from "../hooks/useModalA11y";
 import ReviewText from "./ReviewText";
 import SpiceRating, { spiceAverage } from "./Spice";
 import { clickable } from "../lib/a11y";
+import { avoidHits } from "../lib/avoid";
 import { wrapSelectionAsSpoiler } from "../lib/spoilers";
 
 const INP = (C) => ({ width:"100%", background:C.bg, border:`1px solid ${C.border}`, borderRadius:3, color:C.text, fontFamily:"'EB Garamond',serif", fontSize:15, padding:"7px 11px", outline:"none", boxSizing:"border-box" });
@@ -105,6 +106,7 @@ export default function BookModal({ book: initialBook, allReviews, onClose, onBo
 
   const genres = book.genres || [];
   const tws    = book.trigger_warnings || [];
+  const hits   = avoidHits(book, user);
 
   // Escape to close, Tab stays inside, page behind can't scroll, focus returns to the card on close
   const dialogRef = useModalA11y(onClose);
@@ -116,7 +118,7 @@ export default function BookModal({ book: initialBook, allReviews, onClose, onBo
   // Mobile back button — push a history entry when modal opens so the back
   // button closes the modal instead of exiting the site/PWA
   useEffect(() => {
-    window.history.pushState({ modal: true }, "");
+    window.history.pushState({ modal: true }, "", `/book/${book.id}`);    // the address bar becomes a shareable link to this book
     const handlePop = () => closeRef.current();
     window.addEventListener("popstate", handlePop);
     return () => {
@@ -126,7 +128,8 @@ export default function BookModal({ book: initialBook, allReviews, onClose, onBo
         window.history.back();
       }
     };
-  }, []);
+    // The modal is created for one book, so its id never changes during its life.
+  }, [book.id]);
 
   // Runs once when the modal opens: fills the form from your existing review and loads reading progress.
   // (Re-running on every change would overwrite what you're typing.)
@@ -273,6 +276,12 @@ export default function BookModal({ book: initialBook, allReviews, onClose, onBo
         )}
 
         <div style={{ padding:"28px 24px", display:"flex", flexDirection:"column", gap:14 }}>
+          {hits.length > 0 && (
+            <div role="note" style={{ background:"#c0404022", border:"1px solid #c0404066", borderRadius:8, padding:"10px 12px", fontFamily:"var(--font-ui)", fontSize:13, color:"#ff9a9a", display:"flex", gap:8, alignItems:"flex-start" }}>
+              <AlertTriangle size={15} aria-hidden="true" style={{ flexShrink:0, marginTop:1 }} />
+              <span>Heads up — this book has content on your avoid list: <strong>{hits.join(", ")}</strong>.</span>
+            </div>
+          )}
 
           {/* Edit form */}
           {editing ? (

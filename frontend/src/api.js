@@ -11,13 +11,22 @@ function headers(extra = {}) {
   };
 }
 
+// A 401 means the login is no longer good: clear it and go back to the login page. If the server says the
+// member has left the Discord server, the login page shows why.
+async function unauthorized(res) {
+  const data = await res.clone().json().catch(() => ({}));
+  localStorage.removeItem("dbc_token");
+  window.location.href = data.error === "not_in_server" ? "/?error=not_in_server" : "/";
+  return new Promise(() => {});          // never resolves — the page is leaving
+}
+
 async function req(method, path, body) {
   const res = await fetch(BASE + path, {
     method,
     headers: headers(),
     ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
   });
-  if (res.status === 401) { localStorage.removeItem("dbc_token"); window.location.href = "/"; return new Promise(() => {}); }
+  if (res.status === 401) return unauthorized(res);
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
   return data;
@@ -28,7 +37,7 @@ async function reqAuth(method, path) {
     method,
     headers: headers(),
   });
-  if (res.status === 401) { localStorage.removeItem("dbc_token"); window.location.href = "/"; return new Promise(() => {}); }
+  if (res.status === 401) return unauthorized(res);
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
   return data;
@@ -59,6 +68,15 @@ export const api = {
   getMembers:  ()         => req("GET",    "/members"),
   getMember:   (id)       => req("GET",    `/members/${id}`),
   getStats:    ()         => req("GET",    "/stats"),
+  getWrapped:  (id, year) => req("GET",    `/wrapped/${id}${year ? `?year=${year}` : ""}`),
+  deleteMe:    ()         => req("DELETE", "/members/me", { confirm: "DELETE" }),
+  // Download everything we hold about you (a JSON file)
+  exportMe: async () => {
+    const res = await fetch(`${BASE}/members/me/export`, { headers: headers() });
+    if (res.status === 401) return unauthorized(res);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.blob();
+  },
   updateMe:    (data)     => req("PATCH",  "/members/me", data),
 
   // Reading now
@@ -89,6 +107,10 @@ export const api = {
 
   // Goodreads import: covers for up to 25 ISBNs in one request → { covers: { isbn: url } }
   getCoversByISBN: (isbns) => req("POST", "/booksearch/covers", { isbns }),
+
+  // Admin: duplicate books
+  adminDuplicates: ()                    => req("GET",  "/admin/duplicates"),
+  adminMergeBooks: (keep_id, remove_ids) => req("POST", "/admin/books/merge", { keep_id, remove_ids }),
 
   // Upload
   uploadCover: async (file) => {

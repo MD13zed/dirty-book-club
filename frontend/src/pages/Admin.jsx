@@ -5,6 +5,7 @@ import { Avatar } from "../components/ui";
 import useIsMobile from "../hooks/useIsMobile";
 import ConfirmDialog from "../components/ConfirmDialog";
 import { ErrorState } from "../components/StateMessage";
+import DuplicatesPanel from "../components/DuplicatesPanel";
 import { CheckCircle2, AlertTriangle, XCircle } from "lucide-react";
 
 // One-line result message with an icon and a colour that matches its type.
@@ -139,6 +140,7 @@ export default function Admin() {
         <button style={tabStyle("activity")} onClick={()=>setTab("activity")}>Activity</button>
         <button style={tabStyle("botm")}     onClick={()=>setTab("botm")}>{isMobile ? "BOTM" : "Book of the Month"}</button>
         <button style={tabStyle("noms")}     onClick={()=>setTab("noms")}>{isMobile ? `Noms` : `Nominations (${noms.length})`}</button>
+        <button style={tabStyle("dupes")}    onClick={()=>setTab("dupes")}>Duplicates</button>
       </div>
 
       {/* ── STATS ── */}
@@ -318,6 +320,8 @@ export default function Admin() {
       )}
 
       {/* ── NOMINATIONS ── */}
+      {tab==="dupes" && <DuplicatesPanel onMerged={loadAll} />}
+
       {tab==="noms" && (
         <div style={{ display:"flex", flexDirection:"column", gap:20 }}>
           <div style={{ background:C.card, border:`1px solid ${C.accent2}44`, borderRadius:6, padding: isMobile ? "16px" : "24px 28px" }}>

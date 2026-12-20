@@ -3,7 +3,7 @@ const crypto  = require("crypto");
 const axios   = require("axios");
 const jwt     = require("jsonwebtoken");
 const pool    = require("../db/pool");
-const { discordRequest } = require("../discord");
+const { isGuildMember } = require("../guild");
 const { fail } = require("../http");
 
 const DISCORD_API = "https://discord.com/api/v10";
@@ -28,23 +28,8 @@ function sameSecret(a, b) {
   return x.length > 0 && x.length === y.length && crypto.timingSafeEqual(x, y);
 }
 
-// Only people who are in the club's Discord server may log in. Asks Discord
-// (using the bot, which is already in the server) whether this user is a member.
-// Fails CLOSED in production if it can't be checked.
-async function isGuildMember(discordId) {
-  const guildId = process.env.DISCORD_GUILD_ID;
-  if (!guildId || !process.env.DISCORD_BOT_TOKEN) {
-    if (process.env.NODE_ENV === "production") {
-      throw new Error("DISCORD_GUILD_ID / DISCORD_BOT_TOKEN not configured — refusing login");
-    }
-    console.warn("Guild membership check skipped (DISCORD_GUILD_ID / DISCORD_BOT_TOKEN not set, non-production)");
-    return true;
-  }
-  const { status, data } = await discordRequest("GET", `/guilds/${guildId}/members/${discordId}`);
-  if (status === 200) return true;
-  if (status === 404 && data?.code === 10007) return false;   // "Unknown Member" → not in the server
-  throw new Error(`Guild membership check failed: HTTP ${status} ${JSON.stringify(data)}`);
-}
+// Only people who are in the club's Discord server may log in (see ../guild.js). At login this fails
+// CLOSED: if Discord can't be asked, the login is refused. (The hourly re-check in middleware/auth.js fails open.)
 
 router.get("/discord", (req, res) => {
   const state = crypto.randomBytes(24).toString("hex");
@@ -99,12 +84,13 @@ router.get("/discord/callback", async (req, res) => {
       : `https://cdn.discordapp.com/embed/avatars/${Number((BigInt(discordId) >> 22n) % 6n)}.png`;
 
     await pool.query(
-      `INSERT INTO members (discord_id, username, display_name, avatar_url)
-       VALUES ($1, $2, $3, $4)
+      `INSERT INTO members (discord_id, username, display_name, avatar_url, guild_checked_at)
+       VALUES ($1, $2, $3, $4, CURRENT_TIMESTAMP)
        ON CONFLICT (discord_id) DO UPDATE SET
          username     = EXCLUDED.username,
          display_name = COALESCE(members.display_name, EXCLUDED.display_name),   -- keep a name edited on the profile page
          avatar_url   = EXCLUDED.avatar_url,
+         guild_checked_at = CURRENT_TIMESTAMP,
          last_seen    = CURRENT_TIMESTAMP`,
       [discordId, username, displayName, avatarUrl]
     );
@@ -133,7 +119,7 @@ router.get("/discord/callback", async (req, res) => {
 router.get("/me", require("../middleware/auth").auth, async (req, res) => {
   try {
     const { rows } = await pool.query(
-      `SELECT id, discord_id, username, display_name, avatar_url, bio, is_admin, theme, joined_at
+      `SELECT id, discord_id, username, display_name, avatar_url, bio, is_admin, theme, joined_at, reading_goal, avoid_tw
        FROM members WHERE id = $1`,
       [req.user.id]
     );

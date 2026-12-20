@@ -3,6 +3,7 @@ import { useTheme } from "../App";
 import { Avatar, genreColor, STATUS_COLORS } from "./ui";
 import { coverSrc } from "../api";
 import { clickable } from "../lib/a11y";
+import { avoidHits } from "../lib/avoid";
 import { Vote, AlertTriangle, Trophy } from "lucide-react";
 import SpiceRating, { spiceAverage } from "./Spice";
 
@@ -37,6 +38,7 @@ export default function BookCard({ book, reviews = [], myProgress, currentUser, 
   const spiceAvg = spiceAverage(reviews);
   const genres   = book.genres || [];
   const tws      = book.trigger_warnings || [];
+  const hits     = avoidHits(book, currentUser);          // tags from the member's own "avoid" list
   const isBotm   = !!book.botm_month;
   const mainColor = genres.length ? genreColor(genres[0]) : C.dim;
   const pct = myProgress?.current_page && myProgress?.total_pages ? Math.min(100, Math.round((myProgress.current_page / myProgress.total_pages) * 100)) : null;
@@ -76,6 +78,13 @@ export default function BookCard({ book, reviews = [], myProgress, currentUser, 
             <span aria-hidden="true" style={{ width: 7, height: 7, borderRadius: "50%", background: mainColor, flexShrink: 0 }} />
             <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{genres[0]}</span>
             {genres.length > 1 && <span style={{ color: C.dim, flexShrink: 0 }}>+{genres.length - 1}</span>}
+          </div>
+        )}
+
+        {hits.length > 0 && (
+          <div role="note" style={{ ...ui, fontSize: 12, fontWeight: 600, color: "#ff8a8a", background: "#c0404022", border: "1px solid #c0404055", borderRadius: 6, padding: "4px 8px", marginTop: 4, display: "flex", gap: 6, alignItems: "flex-start" }}>
+            <AlertTriangle size={13} aria-hidden="true" style={{ flexShrink: 0, marginTop: 1 }} />
+            <span>Contains: {hits.slice(0, 2).join(", ")}{hits.length > 2 ? ` +${hits.length - 2}` : ""}</span>
           </div>
         )}
 

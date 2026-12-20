@@ -1,4 +1,5 @@
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
+import { Sparkles } from "lucide-react";
 import { BookCheck, Star, Users, Library, BookOpen, FileText, Trophy, MessageCircle } from "lucide-react";
 import { useTheme } from "../App";
 import { useClubStats } from "../hooks/queries";
@@ -44,6 +45,7 @@ export default function Stats() {
     <main id="main" style={{ maxWidth:900, margin:"0 auto", padding: isMobile ? "16px 12px 40px" : "32px 24px 56px" }}>
       <h1 style={{ fontFamily:"var(--font-display)", fontSize: isMobile ? 24 : 30, fontWeight:900, fontStyle:"italic", color:C.accent, marginBottom:4 }}>Club stats</h1>
       <p style={{ fontFamily:"var(--font-body)", fontSize:16, color:C.muted, fontStyle:"italic", marginBottom:22 }}>How the club is reading{s ? ` in ${s.year}` : ""}.</p>
+      <Link to="/wrapped" className="btn btn-ghost" style={{ textDecoration:"none", marginTop:-6, marginBottom:20 }}><Sparkles size={14} aria-hidden="true" /> See your own year in books</Link>
 
       {q.isLoading && <ListSkeleton rows={5} height={110} />}
       {q.isError && <ErrorState message={q.error?.message} onRetry={() => q.refetch()} retrying={q.isFetching} />}

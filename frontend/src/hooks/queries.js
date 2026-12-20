@@ -20,4 +20,5 @@ export const useMyProgress  = () => useQuery({ queryKey: qk.progress,    queryFn
 export const useNominations = () => useQuery({ queryKey: qk.nominations,queryFn: () => api.getNominations() });
 export const useReadingNow  = () => useQuery({ queryKey: qk.readingNow,  queryFn: () => api.getReadingNow() });
 export const useClubStats   = () => useQuery({ queryKey: qk.stats,       queryFn: () => api.getStats() });
+export const useWrapped     = (id, year) => useQuery({ queryKey: ["wrapped", id, year || "current"], queryFn: () => api.getWrapped(id, year) });
 export const useMember      = (id) => useQuery({ queryKey: qk.member(id), queryFn: () => api.getMember(id) });

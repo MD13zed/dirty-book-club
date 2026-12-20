@@ -1,10 +1,11 @@
 import { useState, useEffect, useCallback } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, Link } from "react-router-dom";
 import { useTheme, useAuth } from "../App";
 import { api, coverSrc } from "../api";
-import { StarRating, Avatar, ProgressBar, StatusLabel, STATUS_COLORS } from "../components/ui";
+import { StarRating, Avatar, ProgressBar, StatusLabel, STATUS_COLORS, TwPicker } from "../components/ui";
+import DeleteAccountDialog from "../components/DeleteAccountDialog";
 import { THEMES } from "../theme";
-import { Target } from "lucide-react";
+import { Target, Sparkles, Download, Trash2 } from "lucide-react";
 import useIsMobile from "../hooks/useIsMobile";
 import ReviewText from "../components/ReviewText";
 import SpiceRating from "../components/Spice";
@@ -57,7 +58,7 @@ function DnfCard({ p, C, isMobile }) {
 export default function Profile() {
   const { id }  = useParams();
   const { C, theme, updateTheme } = useTheme();
-  const { user, logout } = useAuth();
+  const { user, setUser, logout } = useAuth();
   const nav = useNavigate();
   const isMobile = useIsMobile();
 
@@ -66,6 +67,11 @@ export default function Profile() {
   const [editing,     setEditing]     = useState(false);
   const [form,        setForm]        = useState({ display_name:"", bio:"", theme:"dark-purple", reading_goal:"" });
   const [saveError,   setSaveError]   = useState("");
+  const [showDelete,  setShowDelete]  = useState(false);
+  const [deleting,    setDeleting]    = useState(false);
+  const [deleteError, setDeleteError] = useState("");
+  const [exporting,   setExporting]   = useState(false);
+  const [dataMsg,     setDataMsg]     = useState("");
   const [ratingFilter, setRatingFilter] = useState("all"); // "all" | "5" | "4" | "3" | "2" | "1"
 
   const isMe = user?.id === id;
@@ -91,8 +97,29 @@ export default function Profile() {
     try { updated = await api.updateMe({ ...form, reading_goal: goal }); }
     catch (e) { setSaveError(e.message || "Couldn’t save — please try again."); return; }
     setMember(m => ({ ...m, ...updated }));
+    setUser?.(u => ({ ...u, ...updated }));      // keep the navbar / avoid-list filters in step with what you just saved
     setEditing(false);
     if (form.theme !== theme) updateTheme(form.theme);
+  };
+
+  // Your own "avoid" list lives only on your account (it isn't part of the public profile), so load it when you start editing
+  const startEdit = () => { setForm(f => ({ ...f, avoid_tw: user?.avoid_tw || [] })); setEditing(true); };
+
+  const downloadData = async () => {
+    setExporting(true); setDataMsg("");
+    try {
+      const blob = await api.exportMe();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = `spicy-shelf-my-data-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+    } catch (e) { setDataMsg(e.message || "Couldn’t download your data — please try again."); }
+    setExporting(false);
+  };
+  const deleteAccount = async () => {
+    setDeleting(true); setDeleteError("");
+    try { await api.deleteMe(); logout(); nav("/"); }
+    catch (e) { setDeleteError(e.message || "Couldn’t delete your account."); setDeleting(false); }
   };
 
   const INP = { width:"100%", background:C.bg, border:`1px solid ${C.border}`, borderRadius:3, color:C.text, fontFamily:"'EB Garamond',serif", fontSize:15, padding:"8px 12px", outline:"none", boxSizing:"border-box" };
@@ -133,6 +160,11 @@ export default function Profile() {
                 <input id="reading-goal" type="number" min={1} max={1000} inputMode="numeric" value={form.reading_goal} onChange={e=>setForm(f=>({...f,reading_goal:e.target.value}))} placeholder="e.g. 52 — leave blank for none" style={INP} />
               </div>
               <div>
+                <label style={{ fontFamily:"var(--font-ui)", fontSize:11, color:C.dimmer, display:"block", marginBottom:4 }}>CONTENT I’D RATHER AVOID</label>
+                <p style={{ fontFamily:"var(--font-body)", fontSize:14, color:C.muted, fontStyle:"italic", marginBottom:8 }}>Only you can see this list. Books carrying one of these tags get a warning on the shelf, and you can hide them completely.</p>
+                <TwPicker value={form.avoid_tw || []} onChange={t => setForm(f => ({ ...f, avoid_tw: t }))} />
+              </div>
+              <div>
                 <label style={{ fontFamily:"var(--font-ui)", fontSize:11, color:C.dimmer, display:"block", marginBottom:8 }}>THEME</label>
                 <div style={{ display:"grid", gridTemplateColumns: isMobile ? "1fr 1fr" : "repeat(auto-fill, minmax(130px,1fr))", gap:6 }}>
                   {Object.entries(THEMES).map(([k,v]) => (
@@ -163,10 +195,11 @@ export default function Profile() {
                   </div>
                 ))}
               </div>
+              <Link to={`/wrapped/${member.id}`} className="btn btn-ghost" style={{ textDecoration:"none", marginTop:14 }}><Sparkles size={14} aria-hidden="true" /> See {member.goal_year} wrapped</Link>
               {isMe && (
                 <div style={{ marginTop:16, display:"flex", flexDirection:"column", gap:8, width: isMobile ? "100%" : "auto", alignItems: isMobile ? "stretch" : "flex-start" }}>
                   {isMobile && <div style={{ height:1, background:C.border, margin:"0 0 4px" }} />}
-                  <button onClick={()=>setEditing(true)} style={{ background:"transparent", border:`1px solid ${C.border}`, borderRadius:6, color:C.dim, fontFamily:"var(--font-ui)", fontSize:12, padding: isMobile ? "10px" : "6px 12px", cursor:"pointer", width: isMobile ? "100%" : "auto" }}>Edit profile</button>
+                  <button onClick={startEdit} style={{ background:"transparent", border:`1px solid ${C.border}`, borderRadius:6, color:C.dim, fontFamily:"var(--font-ui)", fontSize:12, padding: isMobile ? "10px" : "6px 12px", cursor:"pointer", width: isMobile ? "100%" : "auto" }}>Edit profile</button>
                   {!isMobile && (
                     <button onClick={() => { logout(); nav("/"); }}
                       style={{ background:"transparent", border:`1px solid ${C.border}`, borderRadius:3, color:C.dimmer, fontFamily:"var(--font-ui)", fontSize:11, padding:"6px 16px", cursor:"pointer" }}>
@@ -201,7 +234,7 @@ export default function Profile() {
           </section>
         );
       })() : (isMe && !editing && (
-        <button type="button" className="btn btn-ghost" style={{ marginBottom:20 }} onClick={() => setEditing(true)}><Target size={14} aria-hidden="true" /> Set a {member.goal_year} reading goal</button>
+        <button type="button" className="btn btn-ghost" style={{ marginBottom:20 }} onClick={startEdit}><Target size={14} aria-hidden="true" /> Set a {member.goal_year} reading goal</button>
       ))}
 
       {/* Reviews — filterable by star rating */}
@@ -256,6 +289,18 @@ export default function Profile() {
           </div>
         </div>
       )}
+      {isMe && (
+        <section aria-label="Your data" style={{ marginTop:28, paddingTop:18, borderTop:`1px solid ${C.border}` }}>
+          <div style={{ fontFamily:"var(--font-ui)", fontSize:11, fontWeight:600, letterSpacing:1, color:C.dimmer, marginBottom:10 }}>YOUR DATA</div>
+          <p style={{ fontFamily:"var(--font-body)", fontSize:15, color:C.muted, marginBottom:12, lineHeight:1.5 }}>Download a copy of everything stored about you, or delete your account and its data.</p>
+          <div style={{ display:"flex", gap:10, flexWrap:"wrap" }}>
+            <button type="button" className="btn btn-ghost" onClick={downloadData} disabled={exporting}><Download size={14} aria-hidden="true" /> {exporting ? "Preparing…" : "Download my data"}</button>
+            <button type="button" className="btn btn-ghost" onClick={() => { setDeleteError(""); setShowDelete(true); }} style={{ color:"#d9726a", borderColor:"#904040" }}><Trash2 size={14} aria-hidden="true" /> Delete my account</button>
+          </div>
+          {dataMsg && <div role="alert" style={{ color:"#ff7a7a", fontFamily:"var(--font-ui)", fontSize:13, marginTop:10 }}>{dataMsg}</div>}
+        </section>
+      )}
+      {showDelete && <DeleteAccountDialog onCancel={() => !deleting && setShowDelete(false)} onConfirm={deleteAccount} busy={deleting} error={deleteError} />}
     </main>
   );
 }

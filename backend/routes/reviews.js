@@ -84,6 +84,7 @@ router.post("/", auth, async (req, res) => {
     if (!hadContent && worthAnnouncing && silent !== true) {
       try {
         await notifyReviewLeft({
+          book_id:     r.book_id,
           book_title:  r.book_title,
           member_name: r.member_name,
           rating:      r.rating,

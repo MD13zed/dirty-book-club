@@ -1,6 +1,7 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
+import { useParams, useNavigate } from "react-router-dom";
 import { useQueryClient, useMutation } from "@tanstack/react-query";
-import { Library as LibraryIcon, BookOpen, Vote, Trophy, Upload, Plus, X } from "lucide-react";
+import { Library as LibraryIcon, BookOpen, Vote, Trophy, Layers, Upload, Plus, X } from "lucide-react";
 import { useTheme, useAuth } from "../App";
 import { api } from "../api";
 import BookCard from "../components/BookCard";
@@ -15,6 +16,9 @@ import { EmptyState, ErrorState } from "../components/StateMessage";
 import { BookGridSkeleton } from "../components/Skeleton";
 import { GENRES, genreColor } from "../components/ui";
 import { clickable } from "../lib/a11y";
+import { buildSeries } from "../lib/series";
+import { avoidHits } from "../lib/avoid";
+import SeriesView from "../components/SeriesView";
 import { spiceAverage } from "../components/Spice";
 import useIsMobile from "../hooks/useIsMobile";
 import { qk, useBooks, useReviews, useMyProgress, useNominations, useReadingNow } from "../hooks/queries";
@@ -44,6 +48,9 @@ export default function Library() {
   const [sortBy,   setSortBy]   = useState("added_at");
   const [statusFilter, setStatusFilter] = useState("");
   const [toast, setToast] = useState(null);
+  const { id: routeBookId } = useParams();       // set when the address is /book/<id>
+  const nav = useNavigate();
+  const [hideFlagged, setHideFlagged] = useState(() => { try { return localStorage.getItem("dbc_hide_flagged") === "1"; } catch { return false; } });
   const gridRef = useRef();
   const formRef = useRef();
 
@@ -71,6 +78,17 @@ export default function Library() {
     setShowForm(false);
     setTimeout(() => gridRef.current?.scrollIntoView({ behavior:"smooth", block:"start" }), 50);
   };
+
+  // A /book/<id> link opens that book once the library has loaded
+  useEffect(() => {
+    if (!routeBookId || !booksQ.isSuccess) return;
+    const b = books.find(x => x.id === routeBookId);
+    if (b) setSelected(b);
+    else { showToast("That book isn’t in the library any more", C.dim); nav("/", { replace: true }); }
+    // Only when the link or the loaded list changes — not on every selection change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [routeBookId, booksQ.isSuccess]);
+  const closeBook = () => { setSelected(null); if (routeBookId) nav("/", { replace: true }); };
 
   const nominateMut = useMutation({
     mutationFn: (bookId) => api.nominate(bookId),
@@ -102,7 +120,7 @@ export default function Library() {
 
   const deleteBookMut = useMutation({
     mutationFn: (id) => api.deleteBook(id),
-    onMutate: (id) => { patchBooks(old => old.filter(x => x.id !== id)); setSelected(null); },
+    onMutate: (id) => { patchBooks(old => old.filter(x => x.id !== id)); setSelected(null); if (routeBookId) nav("/", { replace: true }); },
     onError: (e) => { showToast(e.message || "Couldn’t remove the book", "#ff7a7a"); qc.invalidateQueries({ queryKey: qk.books }); },
     onSettled: () => { qc.invalidateQueries({ queryKey: qk.nominations }); qc.invalidateQueries({ queryKey: qk.readingNow }); },
   });
@@ -115,7 +133,8 @@ export default function Library() {
       const q = search.toLowerCase();
       return (!q || b.title.toLowerCase().includes(q) || (b.author||"").toLowerCase().includes(q) || (b.series||"").toLowerCase().includes(q))
         && (!filterG || (b.genres||[]).includes(filterG))
-        && (!statusFilter || myProgressMap[b.id]?.status === statusFilter);
+        && (!statusFilter || myProgressMap[b.id]?.status === statusFilter)
+        && (!hideFlagged || avoidHits(b, user).length === 0);
     })
     .sort((a, b) => {
       if (sortBy==="title")      return a.title.localeCompare(b.title);
@@ -128,6 +147,8 @@ export default function Library() {
     });
 
   const nominatedBookIds = new Set(noms.map(n => n.book_id));
+  const flaggedCount = books.filter(b => avoidHits(b, user).length > 0).length;   // books carrying something on my avoid list
+  const seriesCount = buildSeries(books, myProgressMap).length;
   const activeGenres = GENRES.filter(g => books.some(b => (b.genres||[]).includes(g)));
 
   const tabBtn = (v, Icon, label, count) => (
@@ -147,6 +168,7 @@ export default function Library() {
           {tabBtn("library",     LibraryIcon, "Library", books.length)}
           {tabBtn("reading-now", BookOpen,    "Reading Now", readingNow.length)}
           {tabBtn("nominations", Vote,        "Nominations", noms.length)}
+          {tabBtn("series",      Layers,      "Series", seriesCount)}
           {tabBtn("botm",        Trophy,      "BOTM History")}
         </div>
         {view==="library" && (
@@ -173,6 +195,10 @@ export default function Library() {
 
       {view==="botm" && (
         <BotmHistoryView C={C} isMobile={isMobile} books={books} reviews={reviews} onOpenBook={setSelected} />
+      )}
+
+      {view==="series" && (
+        <SeriesView C={C} isMobile={isMobile} books={books} myProgressMap={myProgressMap} onOpenBook={setSelected} />
       )}
 
       {view==="library" && (
@@ -267,6 +293,14 @@ export default function Library() {
               onAdded={(book) => { patchBooks(old => [book, ...old]); closeForm(); }} />
           )}
 
+          {user?.avoid_tw?.length > 0 && (
+            <label style={{ display:"flex", alignItems:"center", gap:8, padding: isMobile ? "10px 12px 0" : "12px 24px 0", fontFamily:"var(--font-ui)", fontSize:13, color:C.muted, cursor:"pointer" }}>
+              <input type="checkbox" checked={hideFlagged} style={{ accentColor:C.accent }}
+                onChange={e => { setHideFlagged(e.target.checked); try { localStorage.setItem("dbc_hide_flagged", e.target.checked ? "1" : "0"); } catch { /* ignore */ } }} />
+              Hide books with content on my avoid list{flaggedCount > 0 ? ` (${flaggedCount} on the shelf)` : ""}
+            </label>
+          )}
+
           {/* Book grid */}
           <div style={{ padding: isMobile ? "12px" : "20px 24px" }} ref={gridRef}>
             {booksQ.isLoading ? (
@@ -278,7 +312,7 @@ export default function Library() {
                 hint={books.length===0 ? "Someone add a book already" : "Loosen a filter, or add it yourself"}
                 action={books.length===0
                   ? <button type="button" className="btn btn-primary" onClick={()=>setShowForm(true)}><Plus size={15} aria-hidden="true" /> Add a book</button>
-                  : (search || filterG || statusFilter) && <button type="button" className="btn btn-ghost" onClick={()=>{ setSearch(""); setFilterG(""); setStatusFilter(""); }}><X size={14} aria-hidden="true" /> Clear filters</button>} />
+                  : (search || filterG || statusFilter || hideFlagged) && <button type="button" className="btn btn-ghost" onClick={()=>{ setSearch(""); setFilterG(""); setStatusFilter(""); setHideFlagged(false); }}><X size={14} aria-hidden="true" /> Clear filters</button>} />
             ) : (
               <div className="shelf-grid" style={{ "--shelf-gap": isMobile ? "16px" : "28px", gridTemplateColumns: isMobile ? "repeat(2,1fr)" : undefined }}>
                 {filtered.map(book => (
@@ -303,7 +337,7 @@ export default function Library() {
         <BookModal
           book={selected}
           allReviews={reviews[selected.id]||[]}
-          onClose={()=>setSelected(null)}
+          onClose={closeBook}
           onBookUpdated={b=>{ patchBooks(prev=>prev.map(x=>x.id===b.id?{...x,...b}:x)); setSelected(s => s && s.id===b.id ? {...s,...b} : s); }}
           onBookDeleted={id=>deleteBookMut.mutate(id)}
           onReviewSaved={(bookId, fresh) => qc.setQueryData(qk.reviews, (old = {}) => ({ ...old, [bookId]: fresh }))}

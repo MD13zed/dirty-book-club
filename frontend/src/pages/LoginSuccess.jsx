@@ -20,7 +20,13 @@ export default function LoginSuccess() {
 
     localStorage.setItem("dbc_token", token);
     api.getMe()
-      .then(user => { login(token, user); navigate("/"); })
+      .then(user => {
+        login(token, user);
+        // Came from a shared /book/… link? Go back to that book.
+        let back = "/";
+        try { const r = sessionStorage.getItem("dbc_return"); sessionStorage.removeItem("dbc_return"); if (r && /^\/book\/[0-9a-f-]{36}$/i.test(r)) back = r; } catch { /* ignore */ }
+        navigate(back);
+      })
       .catch(() => { localStorage.removeItem("dbc_token"); setError(true); });
     // Runs once, when the login redirect lands here. `login` and `navigate` get new identities on every
     // render, so listing them would re-run (and re-consume) the one-time token.

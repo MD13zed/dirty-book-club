@@ -18,6 +18,8 @@ CREATE TABLE IF NOT EXISTS members (
   is_admin      BOOLEAN      DEFAULT FALSE,
   theme         VARCHAR(30)  DEFAULT 'dark-purple',
   reading_goal  INT          CHECK (reading_goal IS NULL OR reading_goal BETWEEN 1 AND 1000),  -- v8
+  avoid_tw      TEXT[]       NOT NULL DEFAULT '{}',                                            -- v10: trigger warnings to flag
+  guild_checked_at TIMESTAMPTZ,                                                                -- v10: last Discord server-membership check
   joined_at     TIMESTAMPTZ  DEFAULT CURRENT_TIMESTAMP,
   last_seen     TIMESTAMPTZ  DEFAULT CURRENT_TIMESTAMP
 );

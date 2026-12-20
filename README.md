@@ -56,6 +56,16 @@ A private book club library for tracking, reviewing, and discussing reads togeth
 - **BOTM History tab** — all members can browse every past BOTM sorted newest first, with club average rating, review count, and page count per book
 - **Countdown banner** — the current BOTM sits at the top of the library with days left to finish, your own progress, and the **discussion questions**. The admin sets an optional finish-by date and questions (one per line); the Discord announcement shows the date and the thread opens with the questions
 
+### Series, Wrapped and sharing
+- **Series tab** — every series with 2+ books in order, with what to read next and which books aren't in the library yet
+- **Wrapped** — a member's year in books (finished, pages, busiest month, top rated, spiciest, genres, longest/quickest read)
+- **Every book has a link** (`/book/<id>`); Discord posts link to it, and a shared link logs you in first, then opens the book
+
+### Safety and privacy
+- **Personal avoid list** — pick content warnings you'd rather avoid; matching books get a warning on the shelf, and you can hide them. Private to you
+- **Download my data / Delete my account** on your profile
+- **Server membership is re-checked** against Discord (once an hour per member); leave the server and access ends
+
 ### Club Stats
 - A **Stats** page for every member: books and pages finished this year, books finished per month, top readers, rating breakdown, highest rated / most reviewed / spiciest books and the most common genres
 
@@ -224,12 +234,13 @@ Genres and trigger warnings can be added to imported books by clicking into them
 
 ## Scheduled Jobs (cron-job.org)
 
-The weekly digest and year-end digest are triggered by [cron-job.org](https://cron-job.org) (free) — not Vercel cron, and no server/SSH involved.
+The weekly digest, year-end digest and Book of the Month reminder are triggered by [cron-job.org](https://cron-job.org) (free) — not Vercel cron, and no server/SSH involved.
 
 | Job | Endpoint | Schedule |
 |---|---|---|
 | Weekly Digest | `GET /api/digest` | Sundays, 12:00 UTC |
 | Year-End Digest | `GET /api/yearend` | End of year |
+| Book of the Month reminder | `GET /api/botm-reminder` | **Daily** (e.g. 13:00 UTC) — it only posts 3 days before, 1 day before and on the finish-by date; the other days it does nothing |
 
 Each job sends `Authorization: Bearer <CRON_SECRET>` as a custom header. To change the schedule, edit the job directly in the cron-job.org dashboard — no code changes needed, the routes compute "this week" / "this month" / "this year" relative to whenever they're called.
 

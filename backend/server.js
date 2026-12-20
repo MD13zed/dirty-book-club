@@ -40,6 +40,8 @@ app.use("/api/booksearch",    require("./routes/booksearch"));
 app.use("/api/nominations",   require("./routes/nominations"));
 app.use("/api/reading-now",   require("./routes/reading-now"));
 app.use("/api/stats",         require("./routes/stats"));
+app.use("/api/wrapped",       require("./routes/wrapped"));
+app.use("/api/botm-reminder", require("./routes/botm-reminder"));
 app.use("/api/digest",        require("./routes/digest"));
 app.use("/api/yearend",       require("./routes/yearend"));
 app.use("/api/dialed-morning", require("./routes/dialed-morning"));

@@ -4,6 +4,8 @@ const { md, clipKeepSpoilers } = require("./text");
 const WEBHOOK_ANNOUNCEMENTS = process.env.DISCORD_WEBHOOK_ANNOUNCEMENTS;
 const BOT_TOKEN             = process.env.DISCORD_BOT_TOKEN;
 const { BOTM_CHANNEL_ID, rolePing } = require("./config");
+const SITE_URL = process.env.FRONTEND_URL || "https://thespicyshelf.vercel.app";
+const bookUrl = (id) => (id ? `${SITE_URL}/book/${id}` : undefined);   // opens that book on the site
 
 // Returns a promise that resolves once Discord has answered. Callers on Vercel
 // MUST await this — serverless functions are frozen the moment the HTTP
@@ -103,12 +105,13 @@ function clip(text, max) {
 }
 
 // ── Notify: book added ────────────────────────────────────────────────────────
-async function notifyBookAdded({ title, author, series, genres, cover_url, added_by_name }) {
+async function notifyBookAdded({ id, title, author, series, genres, cover_url, added_by_name }) {
   const genreStr  = genres?.length ? genres.join(", ") : "Untagged";
   const seriesStr = series ? ` *(${md(series)})*` : "";
   return postWebhook(WEBHOOK_ANNOUNCEMENTS, {
     embeds: [{
       title:       `📚 New Book Added!`,
+      url:         bookUrl(id),
       description: `**${md(title)}**${seriesStr}\nby *${md(author || "Unknown")}*`,
       color:       0xb08af0,
       fields: [
@@ -122,12 +125,13 @@ async function notifyBookAdded({ title, author, series, genres, cover_url, added
 }
 
 // ── Notify: review left ───────────────────────────────────────────────────────
-async function notifyReviewLeft({ book_title, member_name, rating, spice, notes }) {
+async function notifyReviewLeft({ book_id, book_title, member_name, rating, spice, notes }) {
   const stars   = rating ? "⭐".repeat(rating) : "No rating";
   const preview = notes?.trim() ? clipKeepSpoilers(notes, 200) : "*No notes left*";
   return postWebhook(WEBHOOK_ANNOUNCEMENTS, {
     embeds: [{
       title:       `✍️ New Review`,
+      url:         bookUrl(book_id),
       description: `**${md(member_name)}** reviewed **${md(book_title)}**`,
       color:       0xd060a0,
       fields: [
@@ -160,7 +164,7 @@ async function notifyDnf({ book_title, member_name, reason, reasonOnly = false }
 
 // ── Announce: book of the month + create thread ───────────────────────────────
 // Returns { ok, thread, error } so the admin page can show what really happened.
-async function announceBookOfTheMonth({ title, author, series, genres, cover_url, month, due_date, questions }) {
+async function announceBookOfTheMonth({ id, title, author, series, genres, cover_url, month, due_date, questions }) {
   if (!BOT_TOKEN) { console.warn("DISCORD_BOT_TOKEN not set"); return { ok: false, thread: false, error: "DISCORD_BOT_TOKEN is not set" }; }
 
   const genreStr   = genres?.length ? genres.join(", ") : "Untagged";
@@ -171,6 +175,7 @@ async function announceBookOfTheMonth({ title, author, series, genres, cover_url
     content: rolePing() || undefined,
     embeds: [{
       title:       `📔 Book of the Month — ${month}`,
+      url:         bookUrl(id),
       description: `**${md(title)}**${seriesStr}\nby *${md(author || "Unknown")}*`,
       color:       0xa060d0,
       fields: [

@@ -129,7 +129,7 @@ router.post("/botm", async (req, res) => {
     if (announce) {
       try {
         result = await announceBookOfTheMonth({
-          title: book.title, author: book.author, series: book.series,
+          id: book.id, title: book.title, author: book.author, series: book.series,
           genres, cover_url: book.cover_url, month, due_date: due, questions: qs,
         });
       } catch (e) {
@@ -169,6 +169,95 @@ router.post("/tbr-poll", async (req, res) => {
     if (!result.ok) return res.status(502).json({ error: `Discord rejected the poll: ${result.error}` });
     res.json({ posted: true });
   } catch (e) { fail(res, e); }
+});
+
+// GET /api/admin/duplicates — books that look like the same book entered twice
+// (same title once a trailing "(Series Book 2)" is ignored, and the same author or one has none).
+router.get("/duplicates", async (req, res) => {
+  try {
+    const { rows } = await pool.query(`
+      SELECT b.id, b.title, b.author, b.series, b.cover_url, b.total_pages, b.botm_month, b.added_at,
+             regexp_replace(lower(regexp_replace(b.title, '\\s*\\([^)]*\\)\\s*$', '')), '[^a-z0-9]+', '', 'g') AS tkey,
+             regexp_replace(lower(COALESCE(b.author, '')), '[^a-z0-9]+', '', 'g') AS akey,
+             (SELECT COUNT(*) FROM reviews r WHERE r.book_id = b.id)::int          AS reviews,
+             (SELECT COUNT(*) FROM reading_progress p WHERE p.book_id = b.id)::int AS readers,
+             EXISTS (SELECT 1 FROM nominations n WHERE n.book_id = b.id)           AS nominated
+      FROM books b`);
+    const byTitle = new Map();
+    for (const b of rows) {
+      if (b.tkey.length < 3) continue;
+      if (!byTitle.has(b.tkey)) byTitle.set(b.tkey, []);
+      byTitle.get(b.tkey).push(b);
+    }
+    const groups = [];
+    for (const list of byTitle.values()) {
+      if (list.length < 2) continue;
+      const byAuthor = new Map();
+      for (const b of list.filter(x => x.akey)) { if (!byAuthor.has(b.akey)) byAuthor.set(b.akey, []); byAuthor.get(b.akey).push(b); }
+      const authorless = list.filter(x => !x.akey);
+      const buckets = [...byAuthor.values()];
+      if (!buckets.length) buckets.push([]);
+      // books with no author recorded join the biggest author group (or form their own)
+      buckets.sort((a, b) => b.length - a.length)[0].push(...authorless);
+      for (const g of buckets) if (g.length >= 2) groups.push(g.map(({ tkey, akey, ...b }) => b));
+    }
+    res.json(groups);
+  } catch (e) { fail(res, e); }
+});
+
+// POST /api/admin/books/merge { keep_id, remove_ids: [...] }
+// Moves everything useful from the duplicates onto the one you keep, then deletes the duplicates.
+router.post("/books/merge", async (req, res) => {
+  const { keep_id, remove_ids } = req.body || {};
+  if (!isUuid(keep_id) || !Array.isArray(remove_ids) || !remove_ids.length || remove_ids.length > 10 || !remove_ids.every(isUuid) || remove_ids.includes(keep_id))
+    return res.status(400).json({ error: "Choose one book to keep and 1–10 different books to merge into it" });
+
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const { rows: [keep] } = await client.query("SELECT * FROM books WHERE id = $1 FOR UPDATE", [keep_id]);
+    const { rows: gone } = await client.query("SELECT * FROM books WHERE id = ANY($1) FOR UPDATE", [remove_ids]);
+    if (!keep || gone.length !== remove_ids.length) { await client.query("ROLLBACK"); return res.status(404).json({ error: "Book not found" }); }
+
+    for (const r of gone) {
+      // Reviews and reading progress: move them unless that member already has one on the kept book
+      await client.query(`UPDATE reviews SET book_id = $1 WHERE book_id = $2
+                          AND member_id NOT IN (SELECT member_id FROM reviews WHERE book_id = $1)`, [keep_id, r.id]);
+      await client.query(`UPDATE reading_progress SET book_id = $1 WHERE book_id = $2
+                          AND member_id NOT IN (SELECT member_id FROM reading_progress WHERE book_id = $1)`, [keep_id, r.id]);
+      // A nomination (with its votes) moves across if the kept book isn't already nominated
+      await client.query(`UPDATE nominations SET book_id = $1 WHERE book_id = $2
+                          AND NOT EXISTS (SELECT 1 FROM nominations WHERE book_id = $1)`, [keep_id, r.id]);
+      // Trigger warnings: keep them all. Genres: add the missing ones, up to the 8-genre limit.
+      await client.query(`INSERT INTO book_tw (book_id, tag) SELECT $1, tag FROM book_tw WHERE book_id = $2 ON CONFLICT DO NOTHING`, [keep_id, r.id]);
+      const { rows: have } = await client.query("SELECT genre FROM book_genres WHERE book_id = $1", [keep_id]);
+      const { rows: extra } = await client.query(
+        `SELECT genre FROM book_genres WHERE book_id = $1 AND genre NOT IN (SELECT genre FROM book_genres WHERE book_id = $2) ORDER BY genre`, [r.id, keep_id]);
+      for (const g of extra.slice(0, Math.max(0, 8 - have.length))) {
+        await client.query("INSERT INTO book_genres (book_id, genre) VALUES ($1, $2) ON CONFLICT DO NOTHING", [keep_id, g.genre]);
+      }
+      // Fill gaps on the kept book from the duplicate (never overwrite what's there)
+      await client.query(
+        `UPDATE books k SET
+           cover_url      = CASE WHEN COALESCE(k.cover_url, '') = '' THEN r.cover_url ELSE k.cover_url END,
+           series         = CASE WHEN COALESCE(k.series, '') = ''    THEN r.series    ELSE k.series    END,
+           author         = CASE WHEN COALESCE(k.author, '') = ''    THEN r.author    ELSE k.author    END,
+           total_pages    = COALESCE(k.total_pages, r.total_pages),
+           date_read      = COALESCE(k.date_read, r.date_read),
+           botm_due       = CASE WHEN k.botm_month IS NULL THEN r.botm_due       ELSE k.botm_due       END,
+           botm_questions = CASE WHEN k.botm_month IS NULL THEN r.botm_questions ELSE k.botm_questions END,
+           botm_month     = COALESCE(k.botm_month, r.botm_month)
+         FROM books r WHERE k.id = $1 AND r.id = $2`, [keep_id, r.id]);
+    }
+    await client.query("DELETE FROM books WHERE id = ANY($1)", [remove_ids]);   // whatever couldn't move goes with them
+    await client.query("COMMIT");
+    res.json({ merged: remove_ids.length, kept: keep.title });
+  } catch (e) {
+    await client.query("ROLLBACK").catch(() => {});
+    fail(res, e);
+  } finally {
+    client.release();
+  }
 });
 
 module.exports = router;

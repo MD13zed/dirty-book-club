@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { useTheme } from "../App";
 
-const UPDATED = "December 17, 2026";
+const UPDATED = "December 19, 2026";
 const SITE = "The Spicy Shelf";
 
 // Shared layout for the two legal pages. They are public (no login needed) so Discord and
@@ -116,7 +116,7 @@ export function Privacy() {
       ]} />
       <p><strong>What you add to the site or bot:</strong></p>
       <UL items={[
-        "profile details you set: display name, bio, colour theme and (optionally) a yearly reading goal.",
+        "profile details you set: display name, bio, colour theme, (optionally) a yearly reading goal, and (optionally) a private list of content you’d rather avoid. Only you can see that list; it is never shown on your profile or to other members.",
         "books you add (including cover images you upload), your ratings and reviews, reading status, pages and finish dates, “did not finish” reasons, Book of the Month nominations and votes.",
         "scores you log for the club’s daily games, if you use those commands.",
       ]} />
@@ -132,6 +132,7 @@ export function Privacy() {
       <H>How it’s used</H>
       <UL items={[
         "to log you in and run the site: libraries, reviews, reading lists, nominations, profiles and stats.",
+        "to check, when you log in and from time to time when you open the app, that you are still a member of the club’s Discord server. If you’ve left, access stops. (This asks Discord whether your account is in the server; nothing else about your account is read.)",
         "to show your name, avatar, reviews, reading progress and scores to other logged-in club members.",
         "to post club activity in Discord, such as new reviews, new books, Book of the Month, weekly and year-end summaries and game leaderboards.",
       ]} />
@@ -152,7 +153,7 @@ export function Privacy() {
 
       <H>Keeping and deleting your data</H>
       <p>
-        Your data is kept while you’re a member. If you ask to be removed (or the Admin removes you), your account, reviews, reading progress,
+        Your data is kept while you’re a member (leaving the Discord server ends your access but doesn’t delete anything on its own). If you delete your account, ask to be removed, or the Admin removes you, your account, reviews, reading progress,
         nominations, votes and game scores are deleted from the database. Books you added stay in the library but are no longer linked to you.
         Anything already posted in Discord stays there until it’s deleted in Discord; ask the Admin and they’ll remove what they can.
       </p>
@@ -160,7 +161,9 @@ export function Privacy() {
       <H>Your choices</H>
       <UL items={[
         "edit or clear your display name, bio and reading goal on your profile at any time.",
-        "ask the Admin for a copy of your data, a correction, or deletion.",
+        "download a copy of everything stored about you from the “Your data” section at the bottom of your profile.",
+        "delete your account yourself from the same place, or ask the Admin to.",
+        "ask the Admin for a correction.",
         "sign out to clear your login from that device.",
         "stop the site’s access to your Discord account any time in Discord → Settings → Authorized Apps.",
       ]} />

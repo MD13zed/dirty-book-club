@@ -236,6 +236,7 @@ router.post("/", async (req, res) => {
   if (!silent) {
     try {
       await notifyBookAdded({
+        id:             book.id,
         title:          book.title,
         author:         book.author,
         series:         book.series,

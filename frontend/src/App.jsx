@@ -12,6 +12,7 @@ import Admin         from "./pages/Admin";
 import Stats         from "./pages/Stats";
 import { Terms, Privacy } from "./pages/Legal";
 import NotFound      from "./pages/NotFound";
+import Wrapped       from "./pages/Wrapped";
 import LoginSuccess  from "./pages/LoginSuccess";
 
 // ── Auth Context ──────────────────────────────────────────────────────────────
@@ -32,6 +33,12 @@ const queryClient = new QueryClient({
     },
   },
 });
+
+// A /book/… link opened while logged out: remember it, show the login page, and LoginSuccess sends you there afterwards.
+function LoginGate() {
+  useEffect(() => { try { sessionStorage.setItem("dbc_return", window.location.pathname); } catch { /* private mode */ } }, []);
+  return <Login />;
+}
 
 export default function App() {
   const [user,    setUser]    = useState(null);
@@ -92,6 +99,9 @@ export default function App() {
                 <Route path="/privacy"       element={<Privacy />} />
                 <Route path="/profile/:id"   element={user ? <Profile /> : <Navigate to="/" />} />
                 <Route path="/stats"         element={user ? <Stats /> : <Navigate to="/" />} />
+                <Route path="/book/:id"      element={user ? <Library /> : <LoginGate />} />
+                <Route path="/wrapped"       element={user ? <Wrapped /> : <Navigate to="/" />} />
+                <Route path="/wrapped/:id"   element={user ? <Wrapped /> : <Navigate to="/" />} />
                 <Route path="/admin"         element={user?.is_admin ? <Admin /> : <Navigate to="/" />} />
                 <Route path="*"              element={<NotFound />} />
               </Routes>
