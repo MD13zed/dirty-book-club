@@ -88,18 +88,23 @@ A private book club library for tracking, reviewing, and discussing reads togeth
 ### Themes
 6 dark themes per member: Dark Purple, Midnight, Rose Gold, Dark Forest, Deep Ocean, Blood Moon
 
-### Discord Bot — 13 Slash Commands
+### Discord Bot — 19 Slash Commands (+ Krillion)
 
 | Command | What it does |
 |---|---|
 | `/shelf` | Shows the 5 most recently added books |
-| `/botm` | Shows the current Book of the Month |
-| `/stats` | Club stats — books, reviews, members, avg rating, total pages read, top rated book, most reviewed book, most active reader this month |
-| `/search title:` | Search the library by title |
+| `/botm` | Shows the current Book of the Month, with its finish-by date, days left and discussion |
+| `/stats` | Club stats — books, reviews, members, avg rating, total pages read, top rated, most reviewed, spiciest, most active reader this month |
+| `/search title:` | Search the library (title box autocompletes); results link to the book on the site |
 | `/review title: rating: notes: spice:` | Submit or update a review |
 | `/reading title: status: page:` | Update reading progress |
 | `/myshelf` | See your full reading list, filterable by status |
 | `/nominations` | See the current nomination shortlist with vote counts |
+| `/nominate title:` | Nominate a book for Book of the Month (same rules as the website) |
+| `/vote title:` | Add or remove your vote on a nominated book |
+| `/spicy` | The club's spiciest books by average pepper rating |
+| `/goal [books:]` | Your books-this-year progress; give `books:` to set the goal |
+| `/pick [genre:]` | A random book you haven't started — skips anything on your private avoid list |
 | `/leaderboard` | Who has read the most books and left the most reviews |
 | `/members` | Everyone in the club with their reading stats. Add `user:@someone` to look up a specific member — shows their currently reading list with progress bars, recent reviews, and favourite genre |
 | `/getting-started` | Full guide to everything you can do — only visible to you |

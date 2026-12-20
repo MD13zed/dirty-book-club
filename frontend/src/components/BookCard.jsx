@@ -45,7 +45,7 @@ export default function BookCard({ book, reviews = [], myProgress, currentUser, 
   const ui = { fontFamily: "var(--font-ui)" };
 
   return (
-    <article style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
+    <article style={{ display: "flex", flexDirection: "column", minWidth: 0, height: "100%" }}>
       {/* Cover — always the full 2:3 cover, never cropped to a strip */}
       <div style={{ position: "relative" }}>
         <button type="button" onClick={() => onClick(book)} aria-label={`Open ${book.title}`}
@@ -60,7 +60,7 @@ export default function BookCard({ book, reviews = [], myProgress, currentUser, 
       </div>
 
       {/* Details */}
-      <div style={{ marginTop: 16, display: "flex", flexDirection: "column", gap: 3 }}>
+      <div style={{ marginTop: 16, display: "flex", flexDirection: "column", gap: 3, flex: 1 }}>
         {isBotm && (
           <div style={{ ...ui, fontSize: 11.5, fontWeight: 600, letterSpacing: 0.6, color: "#e6c34d", display: "flex", alignItems: "center", gap: 5, marginBottom: 2 }}>
             <Trophy size={12} aria-hidden="true" style={{ flexShrink: 0 }} />
@@ -148,7 +148,7 @@ export default function BookCard({ book, reviews = [], myProgress, currentUser, 
         )}
 
         {(onNominate || isNominated) && (
-          <div style={{ marginTop: 6 }}>
+          <div style={{ marginTop: "auto", paddingTop: 10 }}>      {/* pinned to the bottom, so every card in a row lines up */}
             {isNominated
               ? <span style={{ ...ui, fontSize: 12.5, color: C.accent, display: "inline-flex", alignItems: "center", gap: 5 }}><Vote size={13} aria-hidden="true" /> Nominated</span>
               : <button type="button" onClick={e => { e.stopPropagation(); onNominate(); }}

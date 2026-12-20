@@ -69,7 +69,20 @@ function reply(embeds, ephemeral = false) {
 function err(msg) { return reply([embed("❌ Error", msg, color.red)], true); }
 
 // ── DB helpers ────────────────────────────────────────────────────────────────
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 async function findBook(query) {
+  // Picking a suggestion from the autocomplete list sends the book's id; typed text is matched against titles
+  if (UUID_RE.test(String(query))) {
+    const { rows } = await pool.query(
+      `SELECT b.*, array_agg(g.genre) FILTER (WHERE g.genre IS NOT NULL) AS genres,
+              ROUND(AVG(r.rating)::numeric,1) AS avg_rating, COUNT(r.id)::int AS review_count
+       FROM books b
+       LEFT JOIN book_genres g ON g.book_id = b.id
+       LEFT JOIN reviews r ON r.book_id = b.id AND r.rating > 0
+       WHERE b.id = $1 GROUP BY b.id`, [query]);
+    return rows[0] || null;
+  }
   const { rows } = await pool.query(
     `SELECT b.*, array_agg(g.genre) FILTER (WHERE g.genre IS NOT NULL) AS genres,
             ROUND(AVG(r.rating)::numeric,1) AS avg_rating,
@@ -84,6 +97,22 @@ async function findBook(query) {
   return rows[0] || null;
 }
 
+// Suggestions for the "title" box of /review, /reading, /search, /nominate and /vote (up to 25)
+async function bookChoices(typed) {
+  const q = String(typed || "").trim();
+  const { rows } = await pool.query(
+    q
+      ? `SELECT id, title, author FROM books WHERE title ILIKE $1 OR author ILIKE $1
+         ORDER BY (title ILIKE $2) DESC, LENGTH(title) ASC LIMIT 25`
+      : `SELECT id, title, author FROM books ORDER BY added_at DESC LIMIT 25`,
+    q ? [`%${likeEscape(q)}%`, `${likeEscape(q)}%`] : []
+  );
+  // Discord shows `name` (max 100 characters) and sends back `value` (the book's id)
+  return rows.map(b => ({ name: `${b.title}${b.author ? ` — ${b.author}` : ""}`.slice(0, 100), value: b.id }));
+}
+
+const peppers = (n) => (n > 0 ? "🌶️".repeat(Math.max(1, Math.min(5, Math.round(n)))) : "");
+
 async function getMemberId(discordId) {
   const { rows } = await pool.query("SELECT id FROM members WHERE discord_id = $1", [discordId]);
   return rows[0]?.id || null;
@@ -95,7 +124,8 @@ async function handleShelf(res) {
   const { rows } = await pool.query(
     `SELECT b.title, b.author, b.cover_url,
             ROUND(AVG(r.rating)::numeric,1) AS avg_rating,
-            COUNT(r.id)::int AS review_count
+            COUNT(r.id)::int AS review_count, b.id,
+            (SELECT ROUND(AVG(spice)::numeric,1) FROM reviews WHERE book_id = b.id AND spice IS NOT NULL) AS avg_spice
      FROM books b
      LEFT JOIN reviews r ON r.book_id = b.id AND r.rating > 0
      GROUP BY b.id ORDER BY b.added_at DESC LIMIT 5`
@@ -106,6 +136,8 @@ async function handleShelf(res) {
     value: [
       b.author ? `*by ${md(b.author)}*` : "",
       b.avg_rating ? `⭐ ${b.avg_rating} (${b.review_count} review${b.review_count!==1?"s":""})` : "_No reviews yet_",
+      b.avg_spice ? `${peppers(b.avg_spice)} ${b.avg_spice}` : "",
+      `[Open on the site](${SITE_URL}/book/${b.id})`,
     ].filter(Boolean).join("\n"),
     inline: false,
   }));
@@ -115,7 +147,9 @@ async function handleShelf(res) {
 async function handleBotm(res) {
   const { rows } = await pool.query(
     `SELECT b.*, array_agg(g.genre) FILTER (WHERE g.genre IS NOT NULL) AS genres,
-            ROUND(AVG(r.rating)::numeric,1) AS avg_rating
+            ROUND(AVG(r.rating)::numeric,1) AS avg_rating,
+            to_char(b.botm_due, 'YYYY-MM-DD') AS due,
+            (SELECT ROUND(AVG(spice)::numeric,1) FROM reviews WHERE book_id = b.id AND spice IS NOT NULL) AS avg_spice
      FROM books b
      LEFT JOIN book_genres g ON g.book_id = b.id
      LEFT JOIN reviews r ON r.book_id = b.id AND r.rating > 0
@@ -130,8 +164,18 @@ async function handleBotm(res) {
     b.series ? `📚 ${md(b.series)}` : "",
     b.genres?.length ? `\n**Genres:** ${b.genres.join(", ")}` : "",
     b.avg_rating ? `\n⭐ ${b.avg_rating} club rating` : "",
+    b.avg_spice ? `${peppers(b.avg_spice)} ${b.avg_spice} spice` : "",
   ].filter(Boolean).join("\n");
-  return res.json(reply([embed(`🏆 Book of the Month — ${b.botm_month}`, desc, color.gold, [], null, b.cover_url||null)]));
+  const fields = [];
+  if (b.due) {
+    const days = Math.round((Date.parse(`${b.due}T00:00:00Z`) - Date.parse(`${clubToday()}T00:00:00Z`)) / 86400000);
+    const left = days > 1 ? `${days} days left` : days === 1 ? "1 day left" : days === 0 ? "due today" : "finish-by date has passed";
+    fields.push({ name: "Finish by", value: `<t:${Math.floor(Date.parse(`${b.due}T12:00:00Z`) / 1000)}:D> — ${left}`, inline: false });
+  }
+  const nq = String(b.botm_questions || "").split("\n").filter(l => l.trim()).length;
+  if (nq) fields.push({ name: "Discussion", value: `${nq} question${nq !== 1 ? "s" : ""} — see the thread, or [open the book](${SITE_URL}/book/${b.id})`, inline: false });
+  else fields.push({ name: "Open on the site", value: `[${md(b.title)}](${SITE_URL}/book/${b.id})`, inline: false });
+  return res.json(reply([embed(`🏆 Book of the Month — ${b.botm_month}`, desc, color.gold, fields, null, b.cover_url||null)]));
 }
 
 async function handleStats(res) {
@@ -214,6 +258,18 @@ async function handleStats(res) {
     inline:false,
   });
 
+  const { rows:[spiciest] } = await pool.query(`
+    SELECT b.title, ROUND(AVG(r.spice)::numeric,1) AS avg, COUNT(r.spice)::int AS cnt
+    FROM reviews r JOIN books b ON b.id = r.book_id
+    WHERE r.spice IS NOT NULL
+    GROUP BY b.id, b.title ORDER BY avg DESC, cnt DESC LIMIT 1
+  `);
+  if (spiciest) fields.push({
+    name:"🌶️ Spiciest",
+    value:`**${md(spiciest.title)}** — ${peppers(spiciest.avg)} ${spiciest.avg} from ${spiciest.cnt} rating${spiciest.cnt!==1?"s":""}`,
+    inline:false,
+  });
+
   return res.json(reply([embed(
     "📊 The Spicy Shelf — Stats",
     `[Open the library](${SITE_URL})`,
@@ -229,13 +285,14 @@ async function handleSearch(res, options) {
     `SELECT b.title, b.author, b.series, b.cover_url,
             array_agg(g.genre) FILTER (WHERE g.genre IS NOT NULL) AS genres,
             ROUND(AVG(r.rating)::numeric,1) AS avg_rating,
-            COUNT(r.id)::int AS review_count
+            COUNT(r.id)::int AS review_count, b.id,
+            (SELECT ROUND(AVG(spice)::numeric,1) FROM reviews WHERE book_id = b.id AND spice IS NOT NULL) AS avg_spice
      FROM books b
      LEFT JOIN book_genres g ON g.book_id = b.id
      LEFT JOIN reviews r ON r.book_id = b.id AND r.rating > 0
-     WHERE b.title ILIKE $1
-     GROUP BY b.id ORDER BY LENGTH(b.title) ASC LIMIT 4`,
-    [`%${likeEscape(query)}%`]
+     WHERE b.id::text = $2 OR b.title ILIKE $1
+     GROUP BY b.id ORDER BY (b.id::text = $2) DESC, LENGTH(b.title) ASC LIMIT 4`,
+    [`%${likeEscape(query)}%`, String(query)]
   );
   if (!rows.length) return res.json(reply([embed("🔍 No results", `No books matching **"${md(query)}"**`, color.indigo)]));
   const fields = rows.map(b => ({
@@ -245,10 +302,13 @@ async function handleSearch(res, options) {
       b.series ? `📚 ${md(b.series)}` : "",
       b.genres?.filter(Boolean).length ? b.genres.join(", ") : "",
       b.avg_rating ? `⭐ ${b.avg_rating} (${b.review_count} review${b.review_count!==1?"s":""})` : "_No reviews yet_",
+      b.avg_spice ? `${peppers(b.avg_spice)} ${b.avg_spice}` : "",
+      `[Open on the site](${SITE_URL}/book/${b.id})`,
     ].filter(Boolean).join("\n"),
     inline: false,
   }));
-  return res.json(reply([embed(`🔍 "${query}" — ${rows.length} result${rows.length!==1?"s":""}`, "", color.purple, fields, rows[0]?.cover_url||null)]));
+  const shown = UUID_RE.test(String(query)) ? rows[0].title : query;   // picked from autocomplete → show the title, not the id
+  return res.json(reply([embed(`🔍 "${shown}" — ${rows.length} result${rows.length!==1?"s":""}`, "", color.purple, fields, rows[0]?.cover_url||null)]));
 }
 
 async function handleReview(res, options, discordId) {
@@ -688,6 +748,100 @@ async function handleMembers(res, options) {
 }
 
 // ── Getting started guide ─────────────────────────────────────────────────────
+// /spicy — the club's spiciest books by average pepper rating
+async function handleSpicy(res) {
+  const { rows } = await pool.query(
+    `SELECT b.id, b.title, b.author, ROUND(AVG(r.spice)::numeric,1) AS avg, COUNT(r.spice)::int AS cnt, b.cover_url
+     FROM reviews r JOIN books b ON b.id = r.book_id
+     WHERE r.spice IS NOT NULL
+     GROUP BY b.id, b.title, b.author, b.cover_url
+     ORDER BY avg DESC, cnt DESC, b.title LIMIT 5`);
+  if (!rows.length) return res.json(reply([embed("🌶️ Spiciest books", "Nobody has rated a book's heat yet — add `spice:` to `/review`, or tap the peppers in a book's review box.", color.red)]));
+  const fields = rows.map((b, i) => ({
+    name:  `${i + 1}. ${b.title}`,
+    value: [b.author ? `*by ${md(b.author)}*` : "", `${peppers(b.avg)} **${b.avg}** from ${b.cnt} rating${b.cnt !== 1 ? "s" : ""}`, `[Open on the site](${SITE_URL}/book/${b.id})`].filter(Boolean).join("\n"),
+    inline: false,
+  }));
+  return res.json(reply([embed("🌶️ The spiciest books in the club", "Average of members' pepper ratings", color.red, fields, rows[0].cover_url || null)]));
+}
+
+// /nominate — put a library book up for Book of the Month (same rules as the website)
+async function handleNominate(res, options, discordId) {
+  const titleQuery = options.find(o => o.name === "title")?.value;
+  const memberId = await getMemberId(discordId);
+  if (!memberId) return res.json(err(`You need to log in first: ${SITE_URL}`));
+  const book = await findBook(titleQuery);
+  if (!book) return res.json(err(`No book found matching **"${md(String(titleQuery))}"**\nStart typing and pick one from the list, or try \`/search\`.`));
+  if (book.botm_month) return res.json(err(`**${md(book.title)}** was already a Book of the Month (${book.botm_month}).`));
+  const ins = await pool.query(
+    `INSERT INTO nominations (id, book_id, nominated_by) VALUES ($1,$2,$3) ON CONFLICT (book_id) DO NOTHING RETURNING id`,
+    [uuidv4(), book.id, memberId]);
+  if (!ins.rowCount) return res.json(err(`**${md(book.title)}** is already nominated — vote for it with \`/vote\`.`));
+  return res.json(reply([embed("🗳 New nomination", `<@${discordId}> nominated **${md(book.title)}**${book.author ? ` by *${md(book.author)}*` : ""}\nVote with \`/vote\` or on the [website](${SITE_URL}).`, color.indigo, [], book.cover_url || null)]));
+}
+
+// /vote — add or remove your vote on a nominated book
+async function handleVote(res, options, discordId) {
+  const titleQuery = options.find(o => o.name === "title")?.value;
+  const memberId = await getMemberId(discordId);
+  if (!memberId) return res.json(err(`You need to log in first: ${SITE_URL}`));
+  const book = await findBook(titleQuery);
+  if (!book) return res.json(err(`No book found matching **"${md(String(titleQuery))}"**\nStart typing and pick one from the list.`));
+  const { rows: [nom] } = await pool.query("SELECT id FROM nominations WHERE book_id = $1", [book.id]);
+  if (!nom) return res.json(err(`**${md(book.title)}** isn't nominated yet — use \`/nominate\` first.`));
+  const del = await pool.query("DELETE FROM nomination_votes WHERE nomination_id = $1 AND member_id = $2", [nom.id, memberId]);
+  const removed = del.rowCount > 0;
+  if (!removed) await pool.query("INSERT INTO nomination_votes (nomination_id, member_id) VALUES ($1,$2) ON CONFLICT DO NOTHING", [nom.id, memberId]);
+  const { rows: [{ n }] } = await pool.query("SELECT COUNT(*)::int AS n FROM nomination_votes WHERE nomination_id = $1", [nom.id]);
+  return res.json(reply([embed(removed ? "Vote removed" : "🗳 Vote counted", `**${md(book.title)}** now has **${n}** vote${n !== 1 ? "s" : ""}.`, color.indigo, [], book.cover_url || null)], true));
+}
+
+// /goal — see your books-this-year goal, or set one with books:
+async function handleGoal(res, options, discordId) {
+  const memberId = await getMemberId(discordId);
+  if (!memberId) return res.json(err(`You need to log in first: ${SITE_URL}`));
+  const target = options.find(o => o.name === "books")?.value;
+  if (target != null) {
+    await pool.query("UPDATE members SET reading_goal = $1 WHERE id = $2", [target, memberId]);
+  }
+  const year = Number(clubToday().slice(0, 4));
+  const [{ rows: [{ goal }] }, { rows: [{ done }] }] = await Promise.all([
+    pool.query("SELECT reading_goal AS goal FROM members WHERE id = $1", [memberId]),
+    pool.query(`SELECT COUNT(DISTINCT book_id)::int AS done FROM reading_progress
+                WHERE member_id = $1 AND status = 'finished' AND finished_at >= $2 AND finished_at < $3`, [memberId, `${year}-01-01`, `${year + 1}-01-01`]),
+  ]);
+  const links = `[See your ${year} wrapped](${SITE_URL}/wrapped)`;
+  if (!goal) return res.json(reply([embed(`🎯 ${year} reading goal`, `You haven't set one. \`/goal books:52\` sets it. You've finished **${done}** so far this year.\n${links}`, color.purple)], true));
+  const pct = Math.min(100, Math.round((done / goal) * 100));
+  const bar = "█".repeat(Math.round(pct / 10)) + "░".repeat(10 - Math.round(pct / 10));
+  return res.json(reply([embed(`🎯 ${year} reading goal${target != null ? " — updated" : ""}`, `\`${bar}\` **${done} / ${goal}** books (${pct}%)\n${done >= goal ? "Goal smashed. Time to set a bigger one?" : `${goal - done} to go.`}\n${links}`, color.purple)], true));
+}
+
+// /pick — a random book you haven't started, optionally from one genre; skips anything on your private avoid list
+async function handlePick(res, options, discordId) {
+  const memberId = await getMemberId(discordId);
+  if (!memberId) return res.json(err(`You need to log in first: ${SITE_URL}`));
+  const genre = options.find(o => o.name === "genre")?.value?.trim();
+  const { rows: [me] } = await pool.query("SELECT avoid_tw FROM members WHERE id = $1", [memberId]);
+  const params = [memberId, me?.avoid_tw || []];
+  let genreSql = "";
+  if (genre) { params.push(`%${likeEscape(genre)}%`); genreSql = `AND EXISTS (SELECT 1 FROM book_genres g WHERE g.book_id = b.id AND g.genre ILIKE $${params.length})`; }
+  const { rows: [b] } = await pool.query(
+    `SELECT b.id, b.title, b.author, b.series, b.cover_url, b.total_pages,
+            (SELECT ROUND(AVG(rating)::numeric,1) FROM reviews WHERE book_id = b.id AND rating > 0) AS avg_rating,
+            (SELECT ROUND(AVG(spice)::numeric,1) FROM reviews WHERE book_id = b.id AND spice IS NOT NULL) AS avg_spice
+     FROM books b
+     WHERE NOT EXISTS (SELECT 1 FROM reading_progress p WHERE p.book_id = b.id AND p.member_id = $1 AND p.status IN ('reading','finished','dnf'))
+       AND NOT EXISTS (SELECT 1 FROM book_tw t WHERE t.book_id = b.id AND t.tag = ANY($2::text[]))
+       ${genreSql}
+     ORDER BY random() LIMIT 1`, params);
+  if (!b) return res.json(reply([embed("🎲 Nothing to pick", genre ? `No unread books matching **${md(genre)}** (that don't cross your avoid list).` : "You've started or finished everything on the shelf!", color.indigo)], true));
+  const desc = [`**${md(b.title)}**`, b.author ? `*by ${md(b.author)}*` : "", b.series ? `📚 ${md(b.series)}` : "",
+    b.avg_rating ? `⭐ ${b.avg_rating}` : "", b.avg_spice ? `${peppers(b.avg_spice)} ${b.avg_spice}` : "", b.total_pages ? `${b.total_pages} pages` : "",
+    `[Open on the site](${SITE_URL}/book/${b.id})`].filter(Boolean).join("\n");
+  return res.json(reply([embed("🎲 Try this one", desc, color.purple, [], null, b.cover_url || null)], true));
+}
+
 function handleGettingStarted(res) {
   const embed1 = embed(
     "🔥 Welcome to The Spicy Shelf",
@@ -736,15 +890,26 @@ function handleGettingStarted(res) {
       },
       {
         name:  "⭐ Reviews & ratings",
-        value: "Leave a star rating (1–5) and written notes on any book. The club average appears on every book card. Member avatars show who has reviewed — click any reviewer's name to visit their profile. Filter your own reviews by star rating on your profile page.",
+        value: "Leave a star rating (1–5), a **spice rating** (1–5 peppers) and written notes on any book. Wrap plot details in `||spoiler||` and they stay hidden until tapped. The club averages show on every card, and member avatars show who has reviewed.",
         inline: false,
       },
       {
         name:  "🗳 Nominations & voting",
         value: [
-          "Nominate any library book for next month's pick using the button inside each card.",
-          "One upvote per member per nomination — vote counts shown on the nominations tab in the library.",
+          "Nominate any library book for next month's pick with the button on each card — or `/nominate` right here in Discord.",
+          "One upvote per member per nomination — vote on the nominations tab, or with `/vote`.",
         ].join(" "),
+        inline: false,
+      },
+      {
+        name:  "✨ More to explore",
+        value: [
+          "**Series tab** — every series in order, with what to read next",
+          "**Wrapped** — your year in books, from your profile or the Stats page",
+          "**Avoid list** — in *Edit profile*, pick content you'd rather avoid; matching books get a warning (private to you)",
+          "**Book links** — every book has its own link you can paste into chat",
+          "**Your data** — download or delete everything from the bottom of your profile",
+        ].join("\n"),
         inline: false,
       },
     ],
@@ -756,23 +921,39 @@ function handleGettingStarted(res) {
     color.indigo,
     [
       {
-        name:  "Commands",
+        name:  "📚 Library",
         value: [
           "`/shelf` — the 5 most recently added books",
-          "`/botm` — current Book of the Month",
-          "`/search` — search the library by title",
-          "`/review` — submit or update a star rating and notes",
-          "`/reading` — update your reading status and page number",
-          "`/myshelf` — see your full reading list by status",
-          "`/nominations` — current shortlist with vote counts",
-          "`/leaderboard` — who has read the most and reviewed the most",
-          "`/members` — everyone in the club with their stats",
-          "`/members user:@someone` — a specific member's profile and reading list",
-          "`/stats` — club-wide reading statistics — books, reviews, pages read, top rated book, most active reader",
+          "`/botm` — current Book of the Month, with finish-by date and discussion",
+          "`/search` — search the library (start typing and pick from the list)",
+          "`/review` — star rating, spice (peppers) and notes",
+          "`/reading` — update your reading status and page",
+          "`/myshelf` — your reading list by status",
+          "`/pick` — a random book you haven't started (skips your avoid list); add `genre:` to narrow it",
+          "`/spicy` — the club's spiciest books",
+          "`/goal` — your books-this-year progress; `/goal books:52` sets it",
+        ].join("\n"),
+        inline: false,
+      },
+      {
+        name:  "🗳 Club",
+        value: [
+          "`/nominate` — put a book up for Book of the Month",
+          "`/vote` — add or remove your vote on a nominated book",
+          "`/nominations` — the shortlist with vote counts",
+          "`/leaderboard` — most read and most reviewed",
+          "`/members` — everyone's stats; `user:@someone` for one profile",
+          "`/stats` — club-wide numbers, top rated, spiciest, most active reader",
+        ].join("\n"),
+        inline: false,
+      },
+      {
+        name:  "🎮 Daily games",
+        value: [
           "`/dialed score:` — submit your daily Dialed.gg score",
-          "`/dialed leaderboard` — pull today's Dialed.gg standings on demand",
+          "`/dialed leaderboard` — today's Dialed.gg standings",
           "`/krillion score:` — paste your Krillion share (or just the number); add `user:` to log it for someone else",
-          "`/krillion leaderboard` — pull today's Krillion standings on demand",
+          "`/krillion leaderboard` — today's Krillion standings",
         ].join("\n"),
         inline: false,
       },
@@ -813,6 +994,11 @@ async function runCommand(name, options, discordId, guild_id, res) {
     case "leaderboard":      return await handleLeaderboard(res);
     case "members":          return await handleMembers(res, options);
     case "getting-started":  return handleGettingStarted(res);
+    case "spicy":            return await handleSpicy(res);
+    case "nominate":         return await handleNominate(res, options, discordId);
+    case "vote":             return await handleVote(res, options, discordId);
+    case "goal":             return await handleGoal(res, options, discordId);
+    case "pick":             return await handlePick(res, options, discordId);
     case "dialed":           return await handleDialed(res, options, discordId, guild_id);
     case "krillion":         return await handleKrillion(res, options, discordId);
     default:                 return res.json(err("Unknown command."));
@@ -821,13 +1007,21 @@ async function runCommand(name, options, discordId, guild_id, res) {
 
 // /dialed score and /krillion score reply privately; the "thinking…" placeholder has to be private too, because
 // a message can't change from public to private after it's been sent.
-const isPrivateReply = (name, options) => (name === "dialed" || name === "krillion") && options?.[0]?.name === "score";
+const isPrivateReply = (name, options) => ((name === "dialed" || name === "krillion") && options?.[0]?.name === "score") || ["vote", "goal", "pick"].includes(name);
 
 router.post("/", verify, async (req, res) => {
   const { type, data, member, user, guild_id, token, application_id } = req.interaction;
   const discordId = (member?.user || user)?.id;
 
   if (type === 1) return res.json({ type:1 });
+  // Autocomplete: suggestions as you type in a "title" box. Must answer fast, so it isn't deferred.
+  if (type === 4) {
+    try {
+      const focused = (data.options || []).find(o => o.focused);
+      const choices = focused?.name === "title" ? await bookChoices(focused.value) : [];
+      return res.json({ type: 8, data: { choices } });
+    } catch (e) { console.error("Autocomplete error:", e.message); return res.json({ type: 8, data: { choices: [] } }); }
+  }
   if (type !== 2) return res.status(400).json({ error: "Unsupported interaction" });   // used to hang with no answer
 
   const { name, options = [] } = data;

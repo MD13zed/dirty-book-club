@@ -4,6 +4,26 @@ All notable changes to The Spicy Shelf are documented here.
 
 ---
 
+## [3.14.0] — 2026-12-19
+
+> **Re-run `node register-commands.js`** from `backend/` after deploying — there are new commands and the title boxes now autocomplete. No migration, no new packages.
+
+### Added
+- **Autocomplete on book titles.** In `/search`, `/review`, `/reading`, `/nominate` and `/vote`, start typing a title (or author) and Discord suggests matching books; picking one is exact, so no more landing on the wrong "shortest match". Typing a full title still works.
+- **`/nominate`** — nominate a library book for Book of the Month from Discord (same rules as the site: not a past BOTM, not already nominated). Announced publicly.
+- **`/vote`** — add or remove your vote on a nominated book; the reply is private and shows the new count.
+- **`/spicy`** — the club's five spiciest books by average pepper rating.
+- **`/goal`** — your books-this-year progress with a bar; `/goal books:52` sets the goal. Links to your Wrapped.
+- **`/pick`** — a random book you haven't started, optionally from one `genre:`; never suggests anything carrying a tag from your private avoid list. Private reply.
+
+### Changed
+- **`/botm`** shows the finish-by date (in your own timezone), how many days are left, and the discussion questions, with a link to the book.
+- **`/shelf`, `/search` and `/botm`** link each book to its page on the site and show the spice average. **`/stats`** adds the spiciest book.
+- **`/getting-started`** rewritten for everything since the last guide: spice ratings, spoilers, the new commands, Series, Wrapped, the avoid list, book links and your data. The commands are grouped into Library, Club and Daily games.
+- **Book cards:** the "Nominate for BOTM" button now sits on the same line across every card in a row (it used to float to wherever each card's content ended).
+
+---
+
 ## [3.13.0] — 2026-12-19
 
 > **Run `backend/db/v10_migration.sql` in the Neon SQL Editor first** (adds `members.guild_checked_at` and `members.avoid_tw`), then deploy. **Create one new cron-job.org job** for the Book of the Month reminder (below). No new packages; nothing to re-register.

@@ -35,13 +35,14 @@ const commands = [
       description: "Book title to search for",
       type:        3,
       required:    true,
+      autocomplete: true,
     }],
   },
   {
     name:        "review",
     description: "Submit or update your review for a book ✍️",
     options: [
-      { name: "title",  description: "Book title (partial match ok)", type: 3, required: true },
+      { name: "title",  description: "Book title (start typing to pick one)", type: 3, required: true, autocomplete: true },
       { name: "rating", description: "Star rating (1–5)",            type: 4, required: true, min_value: 1, max_value: 5 },
       { name: "notes",  description: "Your thoughts (optional)",     type: 3, required: false },
       { name: "spice",  description: "Spice level (1–5 peppers, optional)", type: 4, required: false, min_value: 1, max_value: 5 },
@@ -51,7 +52,7 @@ const commands = [
     name:        "reading",
     description: "Update your reading progress for a book 📖",
     options: [
-      { name: "title", description: "Book title (partial match ok)", type: 3, required: true },
+      { name: "title", description: "Book title (start typing to pick one)", type: 3, required: true, autocomplete: true },
       {
         name:        "status",
         description: "Your reading status",
@@ -102,6 +103,30 @@ const commands = [
         required:    false,
       },
     ],
+  },
+  {
+    name:        "spicy",
+    description: "The club's spiciest books by pepper rating 🌶️",
+  },
+  {
+    name:        "nominate",
+    description: "Nominate a book for Book of the Month 🗳",
+    options: [{ name: "title", description: "Book title (start typing to pick one)", type: 3, required: true, autocomplete: true }],
+  },
+  {
+    name:        "vote",
+    description: "Vote (or un-vote) on a nominated book 🗳",
+    options: [{ name: "title", description: "Nominated book (start typing to pick one)", type: 3, required: true, autocomplete: true }],
+  },
+  {
+    name:        "goal",
+    description: "See your books-this-year goal, or set one 🎯",
+    options: [{ name: "books", description: "Set your goal for this year (leave empty to just see it)", type: 4, required: false, min_value: 1, max_value: 1000 }],
+  },
+  {
+    name:        "pick",
+    description: "Get a random book you haven't started 🎲",
+    options: [{ name: "genre", description: "Only pick from this genre (optional, e.g. Romantasy)", type: 3, required: false }],
   },
   {
     name:        "getting-started",
