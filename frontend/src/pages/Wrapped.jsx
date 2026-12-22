@@ -9,6 +9,7 @@ import { Avatar, StarRating } from "../components/ui";
 import SpiceRating from "../components/Spice";
 import { EmptyState, ErrorState } from "../components/StateMessage";
 import { ListSkeleton } from "../components/Skeleton";
+import WrappedShare from "../components/WrappedShare";
 
 const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 const dayText = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString("en-US", { month: "long", day: "numeric" });
@@ -133,6 +134,8 @@ export default function Wrapped() {
                   <div key={label}><div style={{ ...big, fontSize: 34 }}>{val}</div><div style={{ fontFamily: "var(--font-ui)", fontSize: 12.5, color: C.muted, marginTop: 6 }}>{label}</div></div>
                 ))}
               </section>
+
+              {w.member.id === user.id && <WrappedShare key={`${w.member.id}-${w.year}`} w={w} card={card} eyebrow={eyebrow} />}
             </>
           )}
         </div>

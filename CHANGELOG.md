@@ -4,6 +4,16 @@ All notable changes to The Spicy Shelf are documented here.
 
 ---
 
+## [3.14.1] — 2026-12-19
+
+> Frontend only — no migration, no new packages, nothing to re-register.
+
+### Added
+- **Share your Wrapped as a picture.** The same card has a **Make a picture** button that draws a 1080-pixel-wide image of your year — your badge, the books and pages finished, your top-rated covers with their stars, busiest month, most-read genres, spiciest and longest read — in the colours of your own theme. **Save image** downloads it, **Share…** opens the phone's share sheet (pick Discord), and **Copy image** puts it on the clipboard to paste. It's drawn in your browser, so nothing is uploaded; a quiet year makes a shorter card, and a cover that can't load is replaced by its title.
+- **Share your Wrapped in Discord.** At the bottom of your own Wrapped page there's now a ready-made post — books and pages finished, busiest month, most-read genres, spiciest read, longest read, review numbers and your top rated books, with a link back to your Wrapped. Edit it if you like, then **Copy for Discord** (it also shows how close you are to Discord's 2,000-character limit). Titles are escaped so they can't turn into Discord formatting, and lines are trimmed from the bottom if a post would be too long. If the browser blocks copying, the text is selected so you can copy it by hand.
+
+---
+
 ## [3.14.0] — 2026-12-19
 
 > **Re-run `node register-commands.js`** from `backend/` after deploying — there are new commands and the title boxes now autocomplete. No migration, no new packages.
